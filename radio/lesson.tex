@@ -492,20 +492,20 @@ $ go install -tags ts_omit_ssh,ts_omit_systray tailscale.com/cmd/tailscale@v1.10
 
 The version is 1.104.6 because 1.104.7 asks for Go 1.27.4, and \name{Termux} had 1.27.3. Each tag leaves out one part of \name{Tailscale}. \texttt{ts\_omit\_ssh} leaves out \name{Tailscale}'s own SSH server, which has no Android code, and \name{AlfDROID} keeps its own \name{sshd}. \texttt{ts\_omit\_systray} leaves out the command line's icon for a desktop's menu bar. \texttt{ts\_omit\_taildrop} leaves out Taildrop, \name{Tailscale}'s way of sending files between devices, which crashed the service the moment the login finished, because on Android it expects the app to supply the code that saves received files.
 
-The service runs without root, in what \name{Tailscale} calls userspace networking. A normal \name{Tailscale} creates a network interface in the kernel, which needs root or Android's single VPN slot, and the app holds that slot. In userspace networking the service handles the tailnet's packets itself and hands incoming connections to \name{AlfDROID's} own ports. So it runs beside the app, as a second device on the tailnet with its own address and name, \name{alffunnel}. Its plain address, on port 443, opens \name{AlfDROID's} homepage, which links each service, and port 8443 opens the radio:
+The service runs without root, in what \name{Tailscale} calls userspace networking. A normal \name{Tailscale} creates a network interface in the kernel, which needs root or Android's single VPN slot, and the app holds that slot. In userspace networking the service handles the tailnet's packets itself and hands incoming connections to \name{AlfDROID's} own ports. So it runs beside the app, as a second device on the tailnet with its own address and name, \name{droid-serve}. Its plain address, on port 443, opens \name{AlfDROID's} homepage, which links each service, and port 8443 opens the radio:
 
 \begin{pane}
 $ tailscaled --tun=userspace-networking --statedir=$TS --socket=$TS/tailscaled.sock --port=0
-$ tailscale --socket=$TS/tailscaled.sock up --hostname=alffunnel  # a login link
+$ tailscale --socket=$TS/tailscaled.sock up --hostname=droid-serve  # a login link
 $ tailscale --socket=$TS/tailscaled.sock funnel --bg 8000  # the homepage
 $ tailscale --socket=$TS/tailscaled.sock funnel --bg --https=8443 8080  # the radio
 $ tailscale --socket=$TS/tailscaled.sock funnel status  # what is public
 \end{pane}
 \begin{cmdout}
-https://alffunnel.<tailnet>.ts.net (Funnel on)
+https://droid-serve.<tailnet>.ts.net (Funnel on)
 |-- / proxy http://127.0.0.1:8000
 
-https://alffunnel.<tailnet>.ts.net:8443 (Funnel on)
+https://droid-serve.<tailnet>.ts.net:8443 (Funnel on)
 |-- / proxy http://127.0.0.1:8080
 \end{cmdout}
 
@@ -515,10 +515,10 @@ https://alffunnel.<tailnet>.ts.net:8443 (Funnel on)
 
 A public address is open to anyone who finds it, so the radio asks the requests that come that way for a key. Requests that arrive through \name{AlfDROID's Funnel} carry two headers, which \name{Tailscale}'s proxy adds: \texttt{X-Forwarded-For}, the address the request came from, on every request it passes on, and \texttt{Tailscale-Funnel-Request: ?1} on those from the internet. \name{radio-server.py} lets a request without either header through, as before, because it came over the tailnet straight to \name{alfdroid}, or from \name{AlfDROID} itself. A request with one of them needs the key, 24 random characters that the server writes to \name{\textasciitilde/.local/share/radio/key} the first time it needs them.
 
-The key travels once, in the address, as \texttt{https://alffunnel.<tailnet>.ts.net/?k=<key>}, the homepage, or with \texttt{:8443} for the radio. Either server answers with a cookie named \texttt{rk} that holds the key, marked to travel only over HTTPS, to stay out of the page's JavaScript, and to last a year, and sends the browser on to the plain address. A cookie belongs to a host name, whatever the port, so from then on Safari sends it with every request to both pages, its audio player's playlist and segments included, which \name{AlfPHONE} confirmed on Mon 16 Nov. A request with neither the key nor the cookie gets a 404, as if nothing were there:
+The key travels once, in the address, as \texttt{https://droid-serve.<tailnet>.ts.net/?k=<key>}, the homepage, or with \texttt{:8443} for the radio. Either server answers with a cookie named \texttt{rk} that holds the key, marked to travel only over HTTPS, to stay out of the page's JavaScript, and to last a year, and sends the browser on to the plain address. A cookie belongs to a host name, whatever the port, so from then on Safari sends it with every request to both pages, its audio player's playlist and segments included, which \name{AlfPHONE} confirmed on Mon 16 Nov. A request with neither the key nor the cookie gets a 404, as if nothing were there:
 
 \begin{pane}
-$ curl -s -o /dev/null -w "%{http_code}\n" https://alffunnel.<tailnet>.ts.net:8443/   # no key
+$ curl -s -o /dev/null -w "%{http_code}\n" https://droid-serve.<tailnet>.ts.net:8443/   # no key
 \end{pane}
 \begin{cmdout}
 404
