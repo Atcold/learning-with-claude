@@ -38,22 +38,22 @@
 \section*{What it is}
 
 I listen to eight classical and jazz stations in two places. % Review: ``AlfPHONE''
-On the Macs, \name{radio} plays them in a terminal pane through \name{mpv}, a command-line media player, with each station's name in large block letters and a line for every piece. \here[AlfPHONE throughout][Every ``the iPhone'' that means my phone becomes \name{AlfPHONE}; the model name iPhone 13 and the phone's screen width stay as they are.] On \name{AlfPHONE}, a web page served by \name{AlfDROID}, the OnePlus 6 that runs as a server at home, plays them through Safari. The phone listens three minutes behind the live broadcast, so it holds three minutes of music in its own memory, and a subway ride between stations, where the train loses the network for a minute or two, plays through without a break.
+On the Macs, \name{radio} plays them in a terminal pane through \name{mpv}, a command-line media player, with each station's name in large block letters and a line for every piece. On \name{AlfPHONE}, a web page served by \name{AlfDROID}, the OnePlus 6 that runs as a server at home, plays them through Safari. The phone listens three minutes behind the live broadcast, so it holds three minutes of music in its own memory, and a subway ride between stations, where the train loses the network for a minute or two, plays through without a break.
 
 % Review: ``I think this needs capitalization similar to iPhone and Macs''
-Everything lives in one folder, \name{\textasciitilde/.settings/Scripts/radio}, in my settings repo, cloned on both Macs and on \name{AlfDROID}: \here[AlfDROID throughout][The machine's name is \name{AlfDROID} everywhere, possessives included, replacing ``the droid''.]
+Everything lives in one folder, \name{\textasciitilde/.settings/Scripts/radio}, in my settings repo, cloned on both Macs and on \name{AlfDROID}: 
 
 \begin{itemize}[nosep]
   \item \textbf{\name{radio.m3u}}: the eight stations and their stream addresses.
   % Review: ``why the underscore if all the other names use the dash''
-  \item \textbf{\name{radio\_core.py}}: the rules both players share for the titles the stations send. \here[underscore, not dash][Python imports the file as a module, and a module name cannot carry a dash.] The name has an underscore because Python imports it as a module, and a dash cannot appear in a module name.
+  \item \textbf{\name{radio\_core.py}}: the rules both players share for the titles the stations send. The name has an underscore because Python imports it as a module, and a dash cannot appear in a module name.
   \item \textbf{\name{mpv.conf}} and \textbf{\name{radio.lua}}: the terminal player, an \name{mpv} profile and its script.
   \item \textbf{\name{radio}}: the command on the Macs. Alone it plays; its subcommands look after \name{AlfDROID}.
   \item \textbf{\name{radio-server.py}}: the service on \name{AlfDROID}, with the relays, the tapes, the covers, and the page and its streams.
   \item \textbf{\name{radio-page.html}}: the page \name{AlfPHONE} opens.
   \item \textbf{\name{logos-dark}}: draws dark versions of the bright station logos.
   % Review: ``we will change this name because it's inside of alfdroid so it's a component it's not a standalone thing''
-  \item \textbf{\name{install.sh}} and \textbf{\name{boot/radio}}: the installer for each machine, and \name{AlfDROID's} start at boot, which also starts \here[AlfDROID's Funnel][It is a second \name{Tailscale} inside \name{AlfDROID}, a component of the machine and not a standalone device, so it is named \name{AlfDROID's Funnel}.] \name{AlfDROID's Funnel}, \name{AlfDROID's} public address.
+  \item \textbf{\name{install.sh}} and \textbf{\name{boot/radio}}: the installer for each machine, and \name{AlfDROID's} start at boot, which also starts \name{AlfDROID's Funnel}, \name{AlfDROID's} public address.
 \end{itemize}
 
 \Cref{fig:parts} shows how the pieces sit on the three machines. The Mac plays the stations straight from the internet. \name{AlfDROID} also takes them from the internet, keeps the last five minutes of each in memory, and serves them to \name{AlfPHONE} in two ways: over the tailnet, my private network between my devices, and through a public address on the internet, which works when the phone's tailnet does not.
@@ -98,12 +98,12 @@ Everything lives in one folder, \name{\textasciitilde/.settings/Scripts/radio}, 
 \name{radio.m3u} lists the stations in the order the players number them: Classic FM, Radio Swiss Classic, Venice Classic Radio, WQXR, Rai Radio Classica, Radio Swiss Jazz, Jazz24, and Secret Agent. Each line holds a stream address, an endless MP3 or AAC file that the station's server keeps sending.
 
 % Review: ``there are three names and I don't know any of these''
-A station names the piece it is playing inside the stream itself, with a scheme called icy metadata. \here[what these are][SHOUTcast and Icecast are the two programs that run a station's server, and icy metadata is their scheme for putting the playing piece's title into the stream.] The scheme comes from \name{SHOUTcast} and \name{Icecast}, the two programs that commonly run a radio station's server and send its stream to listeners, and it is how they put the title of the playing piece into the stream~\cite{icy}. A player that sends the header \texttt{Icy-MetaData: 1} gets a reply header \texttt{icy-metaint}, a byte count. After every that many bytes of audio, the station inserts one byte, a length in units of 16 bytes, then a text block of that length, such as \texttt{StreamTitle='Johannes Brahms - Hungarian Dances';}. A length of zero means no new text.
+A station names the piece it is playing inside the stream itself, with a scheme called icy metadata. The scheme comes from \name{SHOUTcast} and \name{Icecast}, the two programs that commonly run a radio station's server and send its stream to listeners, and it is how they put the title of the playing piece into the stream~\cite{icy}. A player that sends the header \texttt{Icy-MetaData: 1} gets a reply header \texttt{icy-metaint}, a byte count. After every that many bytes of audio, the station inserts one byte, a length in units of 16 bytes, then a text block of that length, such as \texttt{StreamTitle='Johannes Brahms - Hungarian Dances';}. A length of zero means no new text.
 
 % Review: ``1,2,3''
 The titles arrive in rough shape, and \name{radio\_core.py} holds the three rules both players apply to them, so the Mac and \name{AlfDROID} agree on what a piece is:
 \begin{enumerate}[nosep]
-  \item \here[numbers 1, 2, 3][The three rules are now an enumerate, so they carry the numbers 1, 2, and 3.] Some stations encode their accents twice, so \texttt{é} arrives as \texttt{Ã©}, and the rule undoes that.
+  \item Some stations encode their accents twice, so \texttt{é} arrives as \texttt{Ã©}, and the rule undoes that.
   \item A station announces itself between pieces and sends the announcement as the title, so the rule drops a title that is only the station's own name.
   \item A player hears the same title many times while a piece plays, so the rule writes each piece to the log once.
 \end{enumerate}
@@ -111,15 +111,15 @@ The titles arrive in rough shape, and \name{radio\_core.py} holds the three rule
 
 \subsection*{Rai's pieces}
 
-One station carries its titles outside the stream. Rai Radio Classica announces \texttt{icy-metaint: 16000} and then fills every block with an empty title. A listener left on its stream for 30 minutes on Sat 14 Nov received 414 blocks, every one of them \texttt{StreamTitle='';}.
+One station carries its titles outside the stream. Rai Radio Classica announces \texttt{icy-metaint: 16000} and then fills every block with an empty title. A listener left on its stream for 30 minutes on Sat 14 Nov received 414 blocks, every one of them \texttt{StreamTitle='';}, so the empty titles come from Rai's own server.
 % Review: ``is this another bug did I forget to add the title should I use zero metadata in case they are actively sending nothing''
-\here[Rai's own behaviour][These empty blocks are the station's own behaviour: each one carries an empty title.] The empty titles are the station's own behaviour: every block of its stream carries \texttt{StreamTitle='';}. Rai's public schedule, \url{https://www.raiplaysound.it/palinsesto/onAir.json}, names only the running programme, such as \textit{Classico notturno}. Rai's own player shows the piece, because it asks a second Rai service for it, and \name{AlfDROID} asks that service the same way, in three steps, as \cref{fig:rai} shows.
+\here[duplicate gone][The sentence that repeated the empty titles is gone, and the paragraph above says they come from Rai's server.] Rai's public schedule, \url{https://www.raiplaysound.it/palinsesto/onAir.json}, names only the running programme, such as \textit{Classico notturno}. Rai's own player shows the piece, because it asks a second Rai service for it, and \name{AlfDROID} asks that service the same way, in three steps, as \cref{fig:rai} shows.
 
 \begin{enumerate}[nosep]
   % Review: ``why there is an expiration here''
-  \item \textbf{A token.} \name{AlfDROID} asks \url{https://www.raiplaysound.it/atomatic/token-service/api/jwt-ws} for a token, with a client id made from the page's address. The answer is a signed JSON Web Token that expires after an hour, together with the server to connect to and the prefix of its topics. \here[token carries expiry][A signed token carries its own expiry time, so a stolen one stops working on its own.] The token carries its expiry time inside its signature, so a stolen one stops working on its own.
+  \item \textbf{A token.} \name{AlfDROID} asks \url{https://www.raiplaysound.it/atomatic/token-service/api/jwt-ws} for a token, with a client id made from the page's address. The answer is a signed JSON Web Token that expires after an hour, together with the server to connect to and the prefix of its topics. The token carries its expiry time inside its signature, so a stolen one stops working on its own.
   % Review: ``same as before this is a little too hard for me to understand''
-  \item \textbf{A connection.} \here[easier two sentences][The MQTT and WebSocket sentence became two short sentences, each term explained where it first appears.] \name{AlfDROID} connects to \name{prod.rai.harperfabric.com} over a WebSocket, a two-way connection that stays open over HTTPS so either side can send at any moment. Messages travel on it with MQTT, a lightweight protocol in which the server pushes each new message to the listener as it happens. The token goes in the address, after \texttt{/mqtt?jwt=}.
+  \item \textbf{A connection.} \name{AlfDROID} connects to \name{prod.rai.harperfabric.com} over a WebSocket, a two-way connection that stays open over HTTPS so either side can send at any moment. Messages travel on it with MQTT, a lightweight protocol in which the server pushes each new message to the listener as it happens. The token goes in the address, after \texttt{/mqtt?jwt=}.
   \item \textbf{A subscription.} \name{AlfDROID} subscribes to the channel's topic, the name under which the server sorts its messages, here \texttt{ws/rai-radio-3-classica}. The server keeps the newest message of every topic and hands it over at once, so the piece playing now arrives first, and one more message arrives at each change of piece.
 \end{enumerate}
 
@@ -170,7 +170,7 @@ The \texttt{l} key keeps a piece I want to hear again. The player asks \name{Alf
 
 The recording switch starts and stops every relay together, and a station can be muted on its own. \texttt{radio record} records every station to tape and \texttt{radio stop} stops them all; with station names, both act on those stations only, so \texttt{radio record jazz24} with the recording off records Jazz24 alone. Both are saved to \name{muted.json}, so a restart keeps them. An idle watchdog switches recording off after 15 minutes with no listener, so an evening I forget to switch it off costs \name{AlfDROID} nothing. The watchdog starts its clock when the service starts.
 
-On \name{AlfDROID} the relays take a measurable share of the phone. One reading of \texttt{top} on Sat 14 Nov showed each \name{ffmpeg} at 16--32\% of one core and the server at 8\%, on a phone with eight cores.
+On \name{AlfDROID} the relays take a measurable share of the phone. One reading of \texttt{top} on Sat 14 Nov showed each \name{ffmpeg} at 16--32\% of one core and the server at 8\%, on a phone with eight cores. \here[the re-encoding costs][The load comes from re-encoding, and passing each stream through would remove most of it.] Almost all of that load is the re-encoding: each \name{ffmpeg} decodes the station's audio and encodes it again as MP3. Passing each stream through as it arrives (\texttt{ffmpeg -c:a copy}) would cost little, but the tape's arithmetic below relies on one fixed byte rate for every station, so each station would then need its own.
 
 \section*{Tape and buffer}
 
@@ -184,7 +184,7 @@ So a request for three minutes behind live starts this many bytes before the end
 
 \[ 180\ \text{s} \times 16\,000\ \text{byte/s} = 2\,880\,000 \tag*{[byte]} \]
 
-The constant matters. With 16\,384 bytes per second, which is 128 times 1024, the same request reached 2\,949\,120 bytes back, 184 seconds of audio, and the phone showed a buffer of 3:04.
+\here[which constant][The paragraph now names the number it means: the 1000 in 128 kbit/s.] The k in 128 kbit/s means 1000, so the byte rate has to be 16\,000. With 16\,384 bytes per second, which is 128 times 1024, the same request reached 2\,949\,120 bytes back, 184 seconds of audio, and the phone showed a buffer of 3:04.
 
 \Cref{fig:tape} shows the two together. The tape spans five minutes up to the live edge. The playhead sits three minutes back, and the buffer is the stretch from the playhead to live. When the network drops, the music keeps playing out of the buffer, which shrinks while the playhead and the live edge move on together. When the network returns, the phone downloads the missing stretch from the tape and the buffer is full again. A dropout longer than the buffer runs it dry: the music stops, the playhead stays where it was, and the phone resumes from that spot when the network comes back, later than three minutes behind, as long as that spot is still on the tape.
 
@@ -492,7 +492,7 @@ $ go install -tags ts_omit_ssh,ts_omit_systray tailscale.com/cmd/tailscale@v1.10
 
 The version is 1.104.6 because 1.104.7 asks for Go 1.27.4, and \name{Termux} had 1.27.3. Each tag leaves out one part of \name{Tailscale}. \texttt{ts\_omit\_ssh} leaves out \name{Tailscale}'s own SSH server, which has no Android code, and \name{AlfDROID} keeps its own \name{sshd}. \texttt{ts\_omit\_systray} leaves out the command line's icon for a desktop's menu bar. \texttt{ts\_omit\_taildrop} leaves out Taildrop, \name{Tailscale}'s way of sending files between devices, which crashed the service the moment the login finished, because on Android it expects the app to supply the code that saves received files.
 
-The service runs without root, in what \name{Tailscale} calls userspace networking. A normal \name{Tailscale} creates a network interface in the kernel, which needs root or Android's single VPN slot, and the app holds that slot. In userspace networking the service handles the tailnet's packets itself and hands incoming connections to \name{AlfDROID's} own ports. So it runs beside the app, as a second device on the tailnet with its own address and name, \name{droid-serve}. Its plain address, on port 443, opens \name{AlfDROID's} homepage, which links each service, and port 8443 opens the radio:
+The service runs without root, in what \name{Tailscale} calls userspace networking. A normal \name{Tailscale} creates a network interface in the kernel, which needs root or Android's single VPN slot, and the app holds that slot. In userspace networking the service handles the tailnet's packets itself and hands incoming connections to \name{AlfDROID's} own ports. So it runs beside the app, as a second device on the tailnet with its own address and name, \here[droid-serve][The second \name{Tailscale} on \name{AlfDROID} is now called \name{droid-serve}, in the text, the commands, and the addresses.] \name{droid-serve}. Its plain address, on port 443, opens \name{AlfDROID's} homepage, which links each service, and port 8443 opens the radio:
 
 \begin{pane}
 $ tailscaled --tun=userspace-networking --statedir=$TS --socket=$TS/tailscaled.sock --port=0
