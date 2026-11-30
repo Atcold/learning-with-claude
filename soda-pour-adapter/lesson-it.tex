@@ -1,0 +1,117 @@
+% The lesson in Italian: same drawing and parts as lesson.tex, text translated.
+% Compile with:  latexmk -jobname=soda-pour-adapter-it lesson-it.tex
+% !TEX program = lualatex
+\documentclass[11pt,a4paper]{article}
+\usepackage[italian]{babel}
+\usepackage{float}  % before hyperref, which alfdoc loads
+\usepackage{alfdoc}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+
+\title{\emo{wrench}\ Adattatore sigillato per versare\\[0.3em]
+  \large Acqua frizzante da una bottiglia capovolta che resta chiusa}
+\author{Lezione per Alf, scritta da Claude}
+\date{Dom 29 Nov 2026}
+
+% ---- the section drawing: millimetres, z = 0 at the underside of the support ring ----
+\tikzset{
+  part/.style={fill=#1, draw=black, line join=round},
+  ring/.style={fill=black},
+  dim/.style={<->},
+  ext/.style={},
+  lead/.style={},
+  lab/.style={font=\footnotesize, anchor=west, inner sep=1pt},
+}
+% Each custom part is a half profile, drawn on both sides of the axis.
+\newcommand{\both}[1]{\foreach \s in {1,-1}{\begin{scope}[xscale=\s]#1\end{scope}}}
+\input{build/figure.tex}  % \dome, \collar, \stem, \needle, written by drawings.py from parts.py
+\newcommand{\bottle}{(0,19.8)--(15.25,19.8)--(15.25,2.3)--(13,2.3)--(13,1.8)--(16.5,1.8)--(16.5,0)--(12.75,0)--(12.75,-8)--(18,-16)--(26,-24)}
+\newcommand{\bottlein}{(24.5,-24)--(16.8,-16.5)--(10.85,-9.5)--(10.85,18.3)--(0,18.3)}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\begin{tikzpicture}[x=1.3mm, y=1.3mm]
+  % bottle and cap: one grey piece, for reference
+  \both{\fill[grey] \bottle -- \bottlein -- cycle; \draw \bottle; \draw \bottlein;}
+  \both{\draw (26,-24)--(24.5,-24);}
+  \both{\draw[part=aqua] \dome;}
+  \both{\draw[part=red] \collar;}
+  \both{\draw[part=blue] \stem;}
+  \both{\fill[black!45] \needle; \draw \needle;}
+  % the valve, a bought brass part, screwed onto the stem
+  \draw[fill=orange] (-7,50.3) rectangle (7,63.3); \draw[fill=orange] (-2.6,63.3) rectangle (2.6,70.3); \fill[white] (-0.8,50.3) rectangle (0.8,70.3);
+  \both{\fill[ring] (15.75,-1.05) circle (1); \fill[ring] (4.95,34.3) circle (.75);}
+  \draw[draw opacity=.35] (0,-27)--(0,74);  % the axis
+  % dimensions
+  \draw[ext] (-25,-13.2)--(-25,-18); \draw[ext] (25,-13.2)--(25,-18);
+  \draw[dim] (-25,-17)--(25,-17) node[midway, below, font=\scriptsize] {Ø50};
+  \draw[ext] (-25,-13.2)--(-34,-13.2); \draw[ext] (-9,46.8)--(-34,46.8);
+  \draw[dim] (-33,-13.2)--(-33,46.8) node[midway, left, font=\scriptsize, rotate=90, anchor=south] {60};
+  % labels
+  \foreach \x/\z/\y/\t in {
+      7/57/66/{1\quad valvola, minivalvola a sfera in ottone},
+      9/44.3/57/{2\quad stelo porta-ago},
+      5.2/34.3/48/{3\quad O-ring dello stelo, 8×1,5},
+      5/26/39/{4\quad filettatura M10×1 che spinge l'ago},
+      1.1/16/31/{5\quad ago, tubo inox da 2\,mm},
+      19/18/23/{6\quad cupola},
+      14/12/15/{7\quad tappo originale, forato},
+      16.2/1.9/7/{8\quad gradino della cupola sull'anello di supporto},
+      15.75/-1.05/0/{9\quad O-ring principale, 30×2},
+      20/-8/-8/{10\quad collare diviso, filettatura esterna M44×2},
+      20/-18/-20/{11\quad bottiglia, collo \name{PCO 1881}}}{
+    \draw[lead] (\x,\z)--(34,\y) node[lab] {\t};}
+\end{tikzpicture}
+\end{center}
+
+\section*{Che cosa fa}
+
+Una bottiglia di acqua frizzante perde gas ogni volta che la apri. Questo adattatore versa l'acqua senza mai aprirla. Si monta sopra il tappo originale di una bottiglia \name{PCO 1881}, il collo standard da 28\,mm delle bottiglie di plastica per bibite gassate, e fa tenuta con un O-ring sotto l'\emph{anello di supporto}, l'anello piatto di plastica appena sotto il tappo. Poi un ago cavo scende avvitandosi attraverso la parte superiore e fora il tappo. Capovolgi la bottiglia e apri la valvola: il gas della bottiglia stessa spinge fuori l'acqua.
+
+\clearpage
+
+\section*{Pezzi da stampare}
+
+Si stampano tre pezzi, in PETG con riempimento al 100\,\%. I numeri sono quelli del disegno a pagina 1.
+\begin{itemize}[nosep]
+  \item \textbf{Cupola (6)}: scivola sopra il collo con il tappo, poggia sull'anello di supporto e si avvita sul collare con una filettatura M44×2 (44\,mm di diametro, un filetto ogni 2\,mm). In cima tiene lo stelo.
+  \item \textbf{Collare diviso (10)}, in due metà: si chiude attorno al collo sotto l'anello di supporto e porta la parte esterna della filettatura M44×2. La sua faccia superiore inclinata spinge l'O-ring principale nell'angolo sotto l'anello.
+  \item \textbf{Stelo porta-ago (2)}: si avvita nella cupola con la filettatura M10×1, che spinge l'ago attraverso il tappo. Ha una gola per il suo O-ring, un foro da 2\,mm per l'ago e una filettatura NPT da 1/8 di pollice in cima per la valvola.
+\end{itemize}
+I fogli da 1 a 3 alla fine disegnano ogni pezzo con le sue misure, e \name{model.py} scrive i file per la stampante, un file STEP per pezzo. Prima di stampare, misura la tua bottiglia con il calibro: il diametro e lo spessore dell'anello di supporto, il diametro del collo sotto l'anello, e il diametro e l'altezza del tappo. Il modello usa queste misure.
+
+\section*{Pezzi da comprare}
+
+\begin{table}[H]
+\centering\small
+\caption{\ctitle{Lista della spesa} I numeri sono quelli del disegno a pagina 1; prezzi da Amazon di Dom 29 Nov 2026.}
+\label{tab:buy}
+\begin{tabularx}{\linewidth}{l *{2}{>{\raggedright\arraybackslash}X} r}
+\toprule
+Pezzo & Cosa comprare & A cosa serve & Prezzo \\
+\midrule
+Valvola (1) & minivalvola a sfera in ottone, NPT 1/8 di pollice femmina × maschio, confezione da 2 & apre e chiude il flusso & 9,95\,USD \\
+Ago (5) & tubo inox 304, 2,0\,mm × 1,6\,mm, 10 pezzi da 305\,mm & tagliato a 13\,mm, affilato a punta, incollato nello stelo & 7,49\,USD \\
+O-ring principale (9) & NBR, 30\,mm interno × 2\,mm (venduto come 34×30×2), 50 pezzi & sigilla la cupola sulla bottiglia sotto l'anello & 7,19\,USD \\
+O-ring dello stelo (3) & NBR, 8\,mm interno × 1,5\,mm (venduto come 11×8×1,5), 50 pezzi & sigilla lo stelo in cima alla cupola & 5,99\,USD \\
+Epossidica & bicomponente, 5 minuti & incolla l'ago nello stelo & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section*{Preparare l'ago}
+
+Affila l'estremità del tubo a punta inclinata, così taglia il tappo invece di staccarne un dischetto che potrebbe ostruirlo. Usa una lima fine per metalli o un Dremel con una piccola mola.
+\begin{enumerate}[nosep]
+  \item Taglia un pezzo da 13\,mm con il disco da taglio del Dremel o con la lima; le pinze schiaccerebbero la parete da 0,2\,mm.
+  \item Tieni il pezzo con le pinze, o infilalo in un tappo di sughero, e inclinalo di circa 20° rispetto alla lima.
+  \item Strofina l'estremità lungo la lima senza ruotare il tubo, finché l'estremità diventa un'unica faccia inclinata che finisce a punta.
+  \item Togli la bava dentro la punta con uno spillo, sciacqua l'ago e incolla l'altra estremità nello stelo con l'epossidica.
+\end{enumerate}
+
+\newgeometry{margin=8mm}
+\directlua{dofile("sheets-it.lua")}  % build/drawings.tex with its labels in Italian
+\restoregeometry
+\end{document}
