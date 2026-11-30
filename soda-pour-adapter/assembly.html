@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sealed pour adapter assembly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the 3D view fills the left, the numbered assembly steps sit in a column on the right; stacked on phones. */
+:root {
+  --bg: #f3f5f6;
+  --panel: #ffffff;
+  --fg: #1c2326;
+  --muted: #5d6a70;
+  --line: #d5dcdf;
+  --accent: #2f7f8f;
+  --accent-soft: #dcecef;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14191b; --panel: #1c2326; --fg: #e4eaec; --muted: #94a3a9; --line: #2e383c;
+    --accent: #7cc4d1; --accent-soft: #23373c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14191b; --panel: #1c2326; --fg: #e4eaec; --muted: #94a3a9; --line: #2e383c;
+  --accent: #7cc4d1; --accent-soft: #23373c; color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px; box-sizing: border-box;
+}
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; height: 100%; max-width: 1280px; margin: 0 auto; }
+.view { position: relative; min-width: 0; min-height: 420px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: hidden; }
+#scene { display: block; width: 100%; height: 100%; touch-action: none; }
+.hint { position: absolute; left: 12px; bottom: 10px; font: 12px var(--font-mono); color: var(--muted); pointer-events: none; }
+.side { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+h1 { font-size: 1.25rem; font-weight: 600; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0; font-size: 0.9rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button {
+  font: 500 14px var(--font-body); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 4px; padding: 6px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+button:focus-visible, input:focus-visible, li:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.toggle { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); margin-left: auto; cursor: pointer; }
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; min-height: 0; }
+ol.steps li {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 8px 10px; border-radius: 4px;
+  border: 1px solid transparent; cursor: pointer; color: var(--muted);
+}
+ol.steps li .n { font: 500 13px var(--font-mono); padding-top: 1px; }
+ol.steps li .t { font-weight: 500; color: var(--fg); }
+ol.steps li .d { font-size: 0.88rem; margin-top: 2px; }
+ol.steps li.active { background: var(--accent-soft); border-color: var(--accent); }
+ol.steps li.active .n { color: var(--accent); }
+ol.steps li:not(.active) .d { display: none; }
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .view { height: 62vh; min-height: 340px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="view">
+    <canvas id="scene" aria-label="3D view of the adapter being fitted to the bottle"></canvas>
+    <div class="hint">drag to turn · shift-drag to move · scroll to zoom</div>
+  </div>
+  <div class="side">
+    <div>
+      <h1>Sealed pour adapter</h1>
+      <p class="sub">How it goes onto a PCO 1881 bottle. Part numbers match the lesson's drawing.</p>
+    </div>
+    <div class="controls">
+      <button id="prev" type="button">Back</button>
+      <button id="play" type="button" class="primary">Play all</button>
+      <button id="next" type="button">Next</button>
+      <label class="toggle"><input id="cut" type="checkbox" checked> Cut away a quarter</label>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const TAU = Math.PI * 2;
+const STEPS = [
+  ["The bottle", "As it comes, with its cap on. Just under the cap, the support ring sticks out all round, and the adapter grips below it."],
+  ["Split collar (10)", "Put the two halves round the neck from the sides, just under the support ring. Their inside follows the bottle's shoulder, so they sit there on their own."],
+  ["Main O-ring (9)", "Stretch it over the cap and the support ring. It drops into the slanted groove on top of the collar, just under the ring."],
+  ["Dome (6)", "Lower it over the cap until its inner thread meets the thread on the outside of the collar."],
+  ["Screw the dome down", "By hand, until it feels firm. The dome's step rests on top of the support ring, and its thread holds the two collar halves together and pulls them up. The collar's slanted face squashes the O-ring into the corner under the ring, and the seal is closed. The collar's flat top stays 0.5 mm below the ring."],
+  ["Needle (5) into the stem (2)", "Before the stem goes on, push the needle into the hole in the bottom of the stem and glue it with epoxy. The needle is a stainless steel tube, 2.4 mm across, cut to 13 mm with its tip ground to a point."],
+  ["Needle stem (2) and valve (1)", "With the valve closed, screw the stem into the top of the dome. Its own O-ring seals first, then the needle pierces the cap, and the bottle's gas fills the dome too."],
+  ["Pour", "Turn the bottle upside down and open the valve. The gas in the bottle pushes the water out through the needle and the valve."],
+];
+
+// Half profiles (r, z) in mm, z = 0 at the underside of the support ring: the same numbers as the lesson.
+const P = {
+  dome: [[20.92,-12.5],[25,-12.5],[25,4],[18.75,10.25],[18.75,23.3],[16.75,25.3],[9,25.3],[9,40.3],[8,41.3],[6,41.3],[5.5,40.8],[5.5,31.3],[4.46,31.3],[4.46,21.3],[15.75,21.3],[15.75,1.8],[16.8,1.8],[16.8,-3],[20.92,-3]],
+  collar: [[12.9,-0.5],[14.54,-0.5],[16.6,-2.56],[16.6,-3.5],[22,-3.5],[22,-12],[16.2,-12],[12.9,-6.5]],
+  stem: [[1.225,21.3],[5,21.3],[5,31.3],[5.45,31.3],[5.45,32.8],[4.3,32.8],[4.3,34.8],[5.45,34.8],[5.45,41.3],[9,41.3],[9,47.5],[4.85,47.5],[4.85,55.5],[0.8,55.5],[0.8,27.3],[1.225,27.3]],
+  needle: [[0.8,14.3],[1.205,15.3],[1.205,27.3],[0.8,27.3]],
+  // the cap is a cup upside down: a 1.5 mm top over a skirt that screws onto the neck
+  cap: [[0.01,18.3],[13.75,18.3],[13.75,2.6],[15.25,2.6],[15.25,19.8],[0.01,19.8]],
+  // the bottle's open neck under the cap, where the needle ends up
+  neck: [[10.85,2.6],[13.6,2.6],[13.6,18.2],[10.85,18.2]],
+  bottle: [[13,2.6],[13,1.8],[16.5,1.8],[16.5,0],[12.75,0],[12.75,-8],[18,-16],[30,-28],[34,-38],[34,-82],[0.01,-82]],
+};
+// Set3 colours, as in the lesson's figure; the valve is brass.
+const COL = { dome: 0x8dd3c7, collar: 0xfb8072, stem: 0x80b1d3, cap: 0xfdb462, needle: 0xdfe5e8, ring: 0x222628, bottle: 0xcfe3ea, brass: 0xc9a24a, lever: 0xd0453a, water: 0x5aa9d6 };
+
+const canvas = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 3000);
+camera.position.set(210, 110, 250);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9499, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(120, 200, 160); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(-150, -60, -100); scene.add(fill);
+
+const rig = new THREE.Group(); scene.add(rig);
+// Turning over about this horizontal axis keeps the cut-away quarter facing the viewer.
+const FLIP_AXIS = new THREE.Vector3(1, 0, 1).normalize();
+
+function mat(color, extra = {}) {
+  return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55, metalness: 0.05, flatShading: true, side: THREE.DoubleSide }, extra));
+}
+// A revolved part between angles a and b; a partial sweep gets flat end faces in a darker shade, like a cut.
+function lathe(profile, a, b, m, closed = true) {
+  const pts = profile.map(([r, z]) => new THREE.Vector2(r, z));
+  if (closed) pts.push(pts[0].clone());
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 128, a, b - a), m));
+  if (closed && b - a < TAU - 1e-6) {
+    const capM = m.clone(); capM.color = m.color.clone().multiplyScalar(0.78);
+    const shape = new THREE.Shape(profile.map(([r, z]) => new THREE.Vector2(r, z)));
+    for (const phi of [a, b]) {
+      const sg = new THREE.ShapeGeometry(shape); sg.rotateY(phi - Math.PI / 2);
+      g.add(new THREE.Mesh(sg, capM));
+    }
+  }
+  return g;
+}
+// Each part keeps a whole version and a cut-away version (the quarter facing the camera removed).
+function part(profile, color, parent, a = 0, b = TAU, opts = {}) {
+  const m = opts.material || mat(color);
+  const holder = new THREE.Group();
+  holder.userData.full = lathe(profile, a, b, m, opts.closed !== false);
+  holder.userData.cut = lathe(profile, Math.max(a, Math.PI / 2), b, m, opts.closed !== false);
+  holder.add(holder.userData.full, holder.userData.cut);
+  parent.add(holder);
+  return holder;
+}
+function oring(R, r, color, parent) {
+  const holder = new THREE.Group();
+  const m = mat(color, { roughness: 0.8, flatShading: false });
+  const full = new THREE.TorusGeometry(R, r, 16, 128); full.rotateX(Math.PI / 2);
+  const cutG = new THREE.TorusGeometry(R, r, 16, 128, 1.5 * Math.PI); cutG.rotateX(Math.PI / 2); cutG.rotateY(-Math.PI / 2);
+  holder.userData.full = new THREE.Mesh(full, m);
+  // the rubber is solid: close the cut ends with darker discs, like the other cut faces
+  holder.userData.cut = new THREE.Group();
+  holder.userData.cut.add(new THREE.Mesh(cutG, m));
+  const capM = mat(0x555b5e, { flatShading: false });
+  for (const phi of [Math.PI / 2, TAU]) {
+    const disc = new THREE.ShapeGeometry(new THREE.Shape().absarc(R, 0, r, 0, TAU, false), 24);
+    disc.rotateY(phi - Math.PI / 2);
+    holder.userData.cut.add(new THREE.Mesh(disc, capM));
+  }
+  holder.add(holder.userData.full, holder.userData.cut);
+  parent.add(holder);
+  return holder;
+}
+// Grip ribs, so a turning part shows that it turns.
+function ribs(holder, n, r, z, w, h, color) {
+  const m = mat(color);
+  holder.userData.ribs = [];
+  for (let i = 0; i < n; i++) {
+    const phi = (i + 0.5) / n * TAU;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m);
+    box.position.set(r * Math.sin(phi), z, r * Math.cos(phi));
+    box.rotation.y = phi;
+    box.userData.phi = phi;
+    holder.add(box);
+    holder.userData.ribs.push(box);
+  }
+}
+
+const bottleMat = new THREE.MeshStandardMaterial({ color: COL.bottle, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide });
+const bottle = part(P.bottle, COL.bottle, rig, 0, TAU, { material: bottleMat, closed: false });
+const cap = part(P.cap, COL.cap, rig);
+const neck = part(P.neck, COL.bottle, rig, 0, TAU, { material: mat(COL.bottle, { transparent: true, opacity: 0.55 }) });
+const collarA = part(P.collar, COL.collar, rig, 0, Math.PI);
+const collarB = part(P.collar, COL.collar, rig, Math.PI, TAU);
+const oringMain = oring(15.75, 1.0, COL.ring, rig);
+const dome = part(P.dome, COL.dome, rig); ribs(dome, 20, 25.5, -4.25, 2, 15, COL.dome);
+
+// The stem turns as one piece with its needle, its O-ring, and the valve screwed on top.
+const stem = new THREE.Group(); rig.add(stem);
+const stemBody = part(P.stem, COL.stem, stem);
+const needle = part(P.needle, COL.needle, stem, 0, TAU, { material: mat(COL.needle, { metalness: 0.6, roughness: 0.3 }) });
+const oringStem = oring(4.95, 0.75, COL.ring, stem); oringStem.position.y = 33.8;
+ribs(stem, 12, 9.4, 44.3, 1.4, 5.5, COL.stem);
+const brass = mat(COL.brass, { metalness: 0.7, roughness: 0.35, flatShading: false });
+const valve = new THREE.Group(); stem.add(valve);
+const vbody = new THREE.Mesh(new THREE.BoxGeometry(14, 12, 12), brass); vbody.position.y = 59; valve.add(vbody);
+const vspout = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 8, 20), brass); vspout.position.y = 69; valve.add(vspout);
+const vstem = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 4, 12), brass); vstem.rotation.x = Math.PI / 2; vstem.position.set(0, 59, 8); valve.add(vstem);
+const leverPivot = new THREE.Group(); leverPivot.position.set(0, 59, 10.5); valve.add(leverPivot);
+const lever = new THREE.Mesh(new THREE.BoxGeometry(24, 3, 2), mat(COL.lever, { flatShading: false })); lever.position.x = 11; leverPivot.add(lever);
+const spoutTip = new THREE.Vector3(0, 73, 0);
+const parts = [bottle, cap, neck, collarA, collarB, oringMain, dome, stemBody, needle, oringStem];
+
+// Water drops for the last step.
+const dropGeo = new THREE.SphereGeometry(1.1, 8, 6);
+const dropMat = new THREE.MeshStandardMaterial({ color: COL.water, roughness: 0.2 });
+const drops = [];
+for (let i = 0; i < 140; i++) { const d = new THREE.Mesh(dropGeo, dropMat); d.visible = false; d.userData.v = new THREE.Vector3(); scene.add(d); drops.push(d); }
+
+// ---- the timeline: each step changes the pose from where the previous step left it ----
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function initial() {
+  return { collar: { on: false, x: 48, y: -1.2 }, oring: { on: false, y: 90, s: 1.12 }, dome: { on: false, y: 110, rot: 0 },
+           stem: { on: false, x: 70, y: -20, rot: 0, nd: -45 }, lever: 0, flip: 0, flow: false };
+}
+const APPLY = [
+  (s, t) => {},
+  (s, t) => { s.collar.on = true; s.collar.x = lerp(48, 0, ease(t)); },
+  (s, t) => { s.oring.on = true; s.oring.y = lerp(90, -1.2, ease(t)); s.oring.s = 1 + 0.12 * clamp((s.oring.y + 1.2) / 5, 0, 1); },
+  (s, t) => { s.dome.on = true; s.dome.y = lerp(110, 8, ease(t)); },
+  (s, t) => { const e = ease(t); s.dome.y = lerp(8, 0, e); s.dome.rot = -e * TAU * 4;
+              s.collar.y = lerp(-1.2, 0, clamp((e - 0.6) / 0.4, 0, 1)); s.oring.y = s.collar.y; },
+  (s, t) => { s.stem.on = true; s.stem.nd = lerp(-45, 0, ease(t)); },
+  (s, t) => { const m = ease(clamp(t / 0.3, 0, 1)); s.stem.x = lerp(70, 0, m); const e = ease(clamp((t - 0.3) / 0.7, 0, 1));
+              s.stem.y = t < 0.3 ? lerp(-20, 30, m) : lerp(30, 0, e); s.stem.rot = -e * TAU * 6; },
+  (s, t) => { s.flip = ease(clamp(t / 0.5, 0, 1)); s.lever = ease(clamp((t - 0.52) / 0.1, 0, 1)); s.flow = t > 0.62; },
+];
+const DUR = [0.01, 2.0, 2.2, 2.0, 3.4, 2.0, 4.0, 4.5];
+function poseAt(step, t) {
+  const s = initial();
+  for (let i = 1; i < step; i++) APPLY[i](s, 1);
+  APPLY[step](s, t);
+  return s;
+}
+
+let cutMode = true;
+function setCut(on) {
+  cutMode = on;
+  for (const h of parts) { h.userData.full.visible = !on; h.userData.cut.visible = on; }
+}
+// A turning part: its cut-away keeps facing the camera, and ribs inside the removed quarter hide.
+function spin(holder, rot) {
+  holder.rotation.y = rot;
+  for (const r of holder.userData.ribs || []) r.visible = !(cutMode && r.userData.phi < Math.PI / 2);
+}
+let flowing = false;
+function render(s) {
+  collarA.visible = collarB.visible = s.collar.on;
+  collarA.position.set(s.collar.x, s.collar.y, 0); collarB.position.set(-s.collar.x, s.collar.y, 0);
+  oringMain.visible = s.oring.on; oringMain.position.y = s.oring.y - 1.05; oringMain.scale.set(s.oring.s, 1, s.oring.s);
+  dome.visible = s.dome.on; dome.position.y = s.dome.y; spin(dome, s.dome.rot);
+  stem.visible = s.stem.on; stem.position.set(s.stem.x, s.stem.y, 0); spin(stem, s.stem.rot); needle.position.y = s.stem.nd;
+  leverPivot.rotation.z = s.lever * Math.PI / 2;
+  rig.quaternion.setFromAxisAngle(FLIP_AXIS, Math.PI * s.flip);
+  flowing = s.flow;
+}
+
+// ---- playback ----
+const list = document.getElementById("steps");
+STEPS.forEach(([title, text], i) => {
+  const li = document.createElement("li");
+  li.tabIndex = 0;
+  li.innerHTML = `<span class="n">${String(i).padStart(2, "0")}</span><div><div class="t"></div><div class="d"></div></div>`;
+  li.querySelector(".t").textContent = title; li.querySelector(".d").textContent = text;
+  li.addEventListener("click", () => go(i));
+  li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(i); } });
+  list.appendChild(li);
+});
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let step = 0, t = 1, running = false, playAll = false, hold = 0;
+const playBtn = document.getElementById("play");
+function mark() {
+  [...list.children].forEach((li, i) => li.classList.toggle("active", i === step));
+  list.children[step].scrollIntoView({ block: "nearest" });
+  playBtn.textContent = playAll ? "Pause" : (step === STEPS.length - 1 && t >= 1 ? "Play again" : "Play all");
+}
+function clearDrops() { for (const d of drops) d.visible = false; }
+function go(i, all = false) {
+  step = clamp(i, 0, STEPS.length - 1); t = reduced ? 1 : 0; running = !reduced; playAll = all; hold = 0;
+  clearDrops(); mark();
+}
+document.getElementById("next").addEventListener("click", () => go(step + 1));
+document.getElementById("prev").addEventListener("click", () => { step = Math.max(0, step - 1); t = 1; running = false; playAll = false; clearDrops(); mark(); });
+playBtn.addEventListener("click", () => {
+  if (playAll) { playAll = false; running = false; mark(); return; }
+  if (step === STEPS.length - 1 && t >= 1) go(0, true); else if (t >= 1) go(step + 1, true); else { playAll = true; running = true; mark(); }
+});
+document.getElementById("cut").addEventListener("change", e => setCut(e.target.checked));
+
+let spawnAcc = 0;
+function updateDrops(dt) {
+  if (flowing) {
+    spawnAcc += dt * 60;
+    const tip = rig.localToWorld(spoutTip.clone());
+    while (spawnAcc > 1) {
+      spawnAcc -= 1;
+      const d = drops.find(d => !d.visible);
+      if (!d) break;
+      d.visible = true; d.position.copy(tip).add(new THREE.Vector3((Math.random() - .5) * 1.5, 0, (Math.random() - .5) * 1.5));
+      d.userData.v.set((Math.random() - .5) * 6, -30, (Math.random() - .5) * 6);
+    }
+  }
+  for (const d of drops) if (d.visible) {
+    d.userData.v.y -= 400 * dt; d.position.addScaledVector(d.userData.v, dt);
+    if (d.position.y < -170) d.visible = false;
+  }
+}
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, pr = renderer.getPixelRatio();
+  if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) {
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running) {
+    t = Math.min(1, t + dt / DUR[step]);
+    if (t >= 1 && step < STEPS.length - 1) {
+      if (playAll) { hold += dt; if (hold > 0.7) go(step + 1, true); }
+      else { running = false; mark(); }
+    }
+  }
+  if (playAll && step === STEPS.length - 1 && t >= 1) { playAll = false; mark(); }
+  render(poseAt(step, t));
+  updateDrops(reduced ? 0 : dt);
+  resize();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+setCut(true);
+mark();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
