@@ -3,25 +3,11 @@
 
 \documentclass[11pt,a4paper]{article}
 
-\usepackage{fontspec}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{xcolor}
-\usepackage[most]{tcolorbox}
-\usepackage{listings}
-\usepackage{tikz}
-\usetikzlibrary{positioning,fit,calc,backgrounds}
-\usepackage{twemojis}
 \usepackage{alfdoc}
-\usepackage{enumitem}
+\usetikzlibrary{positioning,fit,calc,backgrounds}
 \newlist{compactitemize}{itemize}{1}
 \setlist[compactitemize,1]{label=\textbullet,leftmargin=1.2em,nosep,topsep=0.2em}
-\usepackage{booktabs}
-\usepackage{needspace}
-\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.6em}
-\setlength{\emergencystretch}{3em}
 
 \newtcolorbox{result}[1]{enhanced, breakable, colback=green!22, colframe=green!50!black,
   colbacktitle=green!60, coltitle=black, title={\emo{check mark button}\ #1}, fonttitle=\bfseries, boxrule=1pt, arc=2pt}

@@ -1,11 +1,9 @@
 % !TEX program = lualatex
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.2cm]{geometry}
 \usepackage[italian]{babel}
 \usepackage{alfdoc}
 \usepackage{tikz-dimline}
 \pgfplotsset{compat=newest}
-\usepackage[colorlinks]{hyperref}
 \title{\emo{seedling}\ Camminamenti e irrigazione dell'orto\\[0.3em]\large Pietre quadrate su ghiaia}
 \author{Lezione per Alf, scritta da Codex e Claude}
 \date{Mer 25 nov 2026}
@@ -51,7 +49,6 @@
 \newcommand{\sand}{\foreach \x in {10,34}{\fill[mSand] (\x,-2) rectangle +(16,.4);}}
 \newcommand{\sectiles}{\foreach \x in {10,34}{\draw[mat=mTile,rounded corners=1pt] (\x,-1.6) rectangle +(16,1.6);}}
 \newcommand{\level}[2]{\draw[mat=mLevel,rounded corners=1pt] ([xshift=-.8cm]#1,#2) rectangle +(1.6cm,.3cm);\draw[fill=mLawn!50,draw=mLevel!60!black,rounded corners=1pt] ([xshift=-.3cm,yshift=.08cm]#1,#2) rectangle +(.6cm,.14cm);}
-\setlength{\parindent}{0pt}\setlength{\parskip}{0.5em}
 \begin{document}
 \maketitle
 \pgfmathsetseed{7}

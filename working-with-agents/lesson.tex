@@ -3,27 +3,14 @@
 
 \documentclass[11pt,a4paper]{article}
 
-\usepackage{fontspec}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{xcolor}
-\usepackage[most]{tcolorbox}
-\usepackage{twemojis}
 \usepackage{alfdoc}
-\usepackage{enumitem}
-\usepackage{booktabs}
-\usepackage{array}
-\usepackage{needspace}
 \usepackage{fancyvrb}   % the tree keeps its box-drawing characters
 \usepackage{microtype}  % font expansion, so lines full of unbreakable paths keep even spacing
-\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 \usepackage{newunicodechar}
 \newfontfamily\symfont{Apple Symbols}
 \newunicodechar{⌃}{{\symfont ⌃}}
 \newunicodechar{→}{\ensuremath{\rightarrow}}
 
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.6em}
-\setlength{\emergencystretch}{3em}
 \newcommand{\home}{\textasciitilde}  % the home folder, as the shell writes it
 \renewcommand{\slash}{/\allowbreak}  % paths break at their slashes
 \newfontfamily\treefont{Menlo}  % has the box-drawing characters of a tree

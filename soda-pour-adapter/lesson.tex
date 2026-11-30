@@ -2,16 +2,10 @@
 % Compile with:  latexmk  (settings in .latexmkrc)
 % !TEX program = lualatex
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.2cm]{geometry}
+\usepackage{float}  % before hyperref, which alfdoc loads
 \usepackage{alfdoc}
-\usepackage[inline]{enumitem}
-\usepackage{float}
-\usepackage[colorlinks]{hyperref}
 \usepackage[nameinlink,capitalise]{cleveref}
 
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.6em}
-\setlength{\emergencystretch}{3em}
 
 \title{\emo{wrench}\ Sealed pour adapter\\[0.3em]
   \large Sparkling water from an upside-down bottle that stays closed}

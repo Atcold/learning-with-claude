@@ -3,17 +3,7 @@
 
 \documentclass[11pt,a4paper]{article}
 
-\usepackage{fontspec}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{xcolor}
-\usepackage[most]{tcolorbox}
-\usepackage{listings}
-\usepackage{twemojis}
 \usepackage{alfdoc}
-\usepackage{enumitem}
-\usepackage{booktabs}
-\usepackage{needspace}
-\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
 \usepackage{newunicodechar}
 \newunicodechar{→}{\ensuremath{\rightarrow}}
 \newunicodechar{🔴}{\emo{red circle}}
@@ -23,9 +13,6 @@
 \newfontface\glyphSF{SFNS}[Path=/System/Library/Fonts/,Extension=.ttf,UprightFont=*]
 \newcommand{\chord}{\keys{{\glyphSF\symbol{"2303}},{\glyphSF\symbol{"2325}},D}}  % the ctrl+option+D keycaps
 
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.6em}
-\setlength{\emergencystretch}{3em}
 
 \renewcommand{\panetitle}{My pane on \name{AlfMAC5}}
 \newcommand{\home}{\textasciitilde}  % the home folder, as the shell writes it
