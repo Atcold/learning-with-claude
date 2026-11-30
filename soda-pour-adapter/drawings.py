@@ -1,4 +1,5 @@
-"""Write build/drawings.tex: one A4 portrait sheet per printed part, from the numbers in parts.py.
+"""Write build/drawings.tex, one A4 portrait sheet per printed part, and build/figure.tex, the
+part outlines for the lesson's Figure 1, from the numbers in parts.py.
 
 The lesson inputs the file, and .latexmkrc runs this script before every build, so the
 drawings always show the same geometry as the print files from model.py.
@@ -8,6 +9,7 @@ from pathlib import Path
 import parts as p
 
 OUT = Path(__file__).parent / "build" / "drawings.tex"
+FIGURE = OUT.with_name("figure.tex")    # the part outlines for Figure 1
 W, H = 192, 278                    # drawing area inside 8 mm margins, mm
 TB_W, TB_H = 112, 30               # title block
 
@@ -96,51 +98,54 @@ def main():
     OUT.parent.mkdir(exist_ok=True)
     f = lambda v: f"{v:.1f}".rstrip("0").rstrip(".")
     D = 2 * p.R_SEAL_BORE
+    L = lambda a, b: f(b - a)            # a length between two heights
     dome_dims = rf"""
-  \dimH{{-18}}{{-25}}{{25}}{{{p.DOME_LOW}}}{{Ø50}}
-  \dimH[0.2]{{29}}{{-18.75}}{{18.75}}{{23.3}}{{Ø37.5}}
-  \dimH{{45}}{{-9}}{{9}}{{{p.BOSS_TOP - 1}}}{{Ø18}}
-  \dimV{{-31}}{{{p.DOME_LOW}}}{{{p.RING_TOP}}}{{-25}}{{{f(p.RING_TOP - p.DOME_LOW)}}}
-  \dimV{{-31}}{{{p.RING_TOP}}}{{{p.CAVITY_TOP}}}{{-18.75}}{{{f(p.CAVITY_TOP - p.RING_TOP)}}}
-  \dimV{{-31}}{{{p.CAVITY_TOP}}}{{{p.WALL_TOP}}}{{-18.75}}{{{f(p.WALL_TOP - p.CAVITY_TOP)}}}
-  \dimV{{-31}}{{{p.WALL_TOP}}}{{{p.BOSS_TOP}}}{{-9}}{{{f(p.BOSS_TOP - p.WALL_TOP)}}}
-  \dimV{{-38}}{{{p.DOME_LOW}}}{{{p.BOSS_TOP}}}{{-25}}{{{f(p.BOSS_TOP - p.DOME_LOW)}}}
-  \dimV{{30}}{{{p.DOME_LOW}}}{{{p.THREAD_TOP}}}{{25}}{{{f(p.THREAD_TOP - p.DOME_LOW)}}}
-  \draw[lead] (5.2,26)--(30,38) node[note] {{M10×1 inside thread, {f(p.BORE_TOP - p.CAVITY_TOP)} long\\printed at Ø{f(p.M10['d'] + p.CLEAR)}}};
-  \draw[lead] (5.5,36)--(30,45) node[note] {{Ø{f(D)} smooth hole\\for the stem O-ring}};
-  \draw[lead] (15.75,12)--(30,22) node[note] {{Ø31.5 inside,\\clears the cap}};
-  \draw[lead] (16.8,-1)--(30,8) node[note] {{Ø33.6, slides over\\the support ring}};
-  \draw[lead] (16.8,{p.RING_TOP})--(30,15) node[note] {{step rests on\\the support ring}};
+  \dimH{{-19}}{{-{p.R_OUT}}}{{{p.R_OUT}}}{{{p.DOME_LOW}}}{{Ø{f(2 * p.R_OUT)}}}
+  \dimH[0.2]{{29}}{{-{p.R_WALL}}}{{{p.R_WALL}}}{{{p.WALL_TOP - 2}}}{{Ø{f(2 * p.R_WALL)}}}
+  \dimH{{45}}{{-{p.R_BOSS}}}{{{p.R_BOSS}}}{{{p.BOSS_TOP - 1}}}{{Ø{f(2 * p.R_BOSS)}}}
+  \dimV{{-31}}{{{p.DOME_LOW}}}{{{p.DOME_STEP}}}{{-{p.R_OUT}}}{{{L(p.DOME_LOW, p.DOME_STEP)}}}
+  \dimV{{-31}}{{{p.DOME_STEP}}}{{{p.RING_TOP}}}{{-{p.R_RING_BORE}}}{{{L(p.DOME_STEP, p.RING_TOP)}}}
+  \dimV{{-31}}{{{p.RING_TOP}}}{{{p.CAVITY_TOP}}}{{-{p.R_CAVITY}}}{{{L(p.RING_TOP, p.CAVITY_TOP)}}}
+  \dimV{{-31}}{{{p.CAVITY_TOP}}}{{{p.WALL_TOP}}}{{-{p.R_WALL}}}{{{L(p.CAVITY_TOP, p.WALL_TOP)}}}
+  \dimV{{-31}}{{{p.WALL_TOP}}}{{{p.BOSS_TOP}}}{{-{p.R_BOSS}}}{{{L(p.WALL_TOP, p.BOSS_TOP)}}}
+  \dimV{{-38}}{{{p.DOME_LOW}}}{{{p.BOSS_TOP}}}{{-{p.R_OUT}}}{{{L(p.DOME_LOW, p.BOSS_TOP)}}}
+  \draw[lead] (5.2,{p.CAVITY_TOP + 5})--(30,38) node[note] {{M10×1 inside thread, {L(p.CAVITY_TOP, p.BORE_TOP)} long\\printed at Ø{f(p.M10['d'] + p.CLEAR)}}};
+  \draw[lead] ({p.R_SEAL_BORE},{p.BORE_TOP + 4})--(30,45) node[note] {{Ø{f(D)} smooth hole\\for the stem O-ring}};
+  \draw[lead] ({p.R_CAVITY},12)--(30,22) node[note] {{Ø{f(2 * p.R_CAVITY)} inside,\\clears the cap}};
+  \draw[lead] ({p.R_RING_BORE},-1)--(30,8) node[note] {{Ø{f(2 * p.R_RING_BORE)}, slides over\\the support ring}};
+  \draw[lead] ({p.R_RING_BORE},{p.RING_TOP})--(30,15) node[note] {{step rests on\\the support ring}};
   \draw[lead] (22,-8)--(30,-3) node[note] {{M44×2 inside thread\\printed at Ø{f(p.M44['d'] + p.CLEAR)}}};
 """
+    crest = (p.M44["d"] - p.CLEAR) / 2
     collar_dims = rf"""
-  \dimH{{-16}}{{-21.8}}{{21.8}}{{{p.THREAD_LOW}}}{{Ø{f(p.M44['d'] - p.CLEAR)}}}
-  \dimH{{4}}{{-12.9}}{{12.9}}{{-0.5}}{{Ø25.8}}
-  \dimV{{-25}}{{{p.THREAD_LOW}}}{{-0.5}}{{-21.8}}{{11.5}}
-  \dimV{{27}}{{{p.THREAD_LOW}}}{{{p.THREAD_TOP}}}{{21.8}}{{{f(p.THREAD_TOP - p.THREAD_LOW)}}}
-  \dimV{{27}}{{{p.THREAD_TOP}}}{{-0.5}}{{16.6}}{{3}}
-  \draw[lead] (15.6,-1.6)--(32,6) node[note] {{45° face pushes\\the main O-ring}};
-  \draw[lead] (21.8,-8)--(32,-8) node[note] {{M44×2 outside thread\\printed at Ø{f(p.M44['d'] - p.CLEAR)}}};
+  \dimH{{-17}}{{-{crest}}}{{{crest}}}{{{p.THREAD_LOW}}}{{M44×2}}
+  \dimH{{4}}{{-{p.R_COLLAR_IN}}}{{{p.R_COLLAR_IN}}}{{{p.COLLAR_TOP}}}{{Ø{f(2 * p.R_COLLAR_IN)}}}
+  \dimV{{-25}}{{{p.THREAD_LOW}}}{{{p.COLLAR_TOP}}}{{-{crest}}}{{{L(p.THREAD_LOW, p.COLLAR_TOP)}}}
+  \dimV{{27}}{{{p.THREAD_LOW}}}{{{p.THREAD_TOP}}}{{{crest}}}{{{L(p.THREAD_LOW, p.THREAD_TOP)}}}
+  \dimV{{27}}{{{p.THREAD_TOP}}}{{{p.COLLAR_TOP}}}{{{p.R_COLLAR_UP}}}{{{L(p.THREAD_TOP, p.COLLAR_TOP)}}}
+  \draw[lead] ({p.R_COLLAR_UP - 1},{p.COLLAR_TOP - 1})--(32,6) node[note] {{45° face pushes\\the main O-ring}};
+  \draw[lead] ({crest},-8)--(32,-8) node[note] {{M44×2 outside thread\\printed at Ø{f(p.M44['d'] - p.CLEAR)}}};
   \draw[lead] (14.5,-9.2)--(32,-18) node[note] {{inside follows\\the bottle's shoulder}};
 """
+    g = p.BORE_TOP + 2.5
     stem_dims = rf"""
-  \dimH{{58}}{{-9}}{{9}}{{{p.KNOB_TOP}}}{{Ø18}}
-  \dimV{{-13}}{{{p.CAVITY_TOP}}}{{{p.BORE_TOP}}}{{-5}}{{10}}
-  \dimV{{-13}}{{{p.BORE_TOP}}}{{{p.BOSS_TOP}}}{{-5.4}}{{10}}
-  \dimV{{-13}}{{{p.BOSS_TOP}}}{{{p.KNOB_TOP}}}{{-9}}{{{f(p.KNOB_TOP - p.BOSS_TOP)}}}
-  \dimV{{-13}}{{{p.KNOB_TOP}}}{{{p.STUB_TOP}}}{{-5.1}}{{8}}
-  \dimV{{-17}}{{{p.CAVITY_TOP}}}{{{p.STUB_TOP}}}{{-9}}{{{f(p.STUB_TOP - p.CAVITY_TOP)}}}
-  \draw[lead] (5.6,51.5)--(13,56) node[note] {{1/8-inch NPT for the valve\\(modelled straight)}};
-  \draw[lead] (0.8,45)--(13,47) node[note] {{Ø1.6 water path}};
-  \draw[lead] (5.4,38)--(13,40) node[note] {{Ø{f(2 * p.R_SEAL)} seals in the\\Ø{f(D)} hole of the dome}};
-  \draw[lead] (4.6,33.8)--(13,34) node[note] {{groove Ø{f(2 * p.R_GROOVE)}, 2 wide,\\for the 8×1.5 O-ring}};
-  \draw[lead] (5.1,27)--(13,28) node[note] {{M10×1 outside thread\\printed at Ø{f(p.M10['d'] - p.CLEAR)}}};
-  \draw[lead] (1.0,23)--(13,22) node[note] {{Ø2.05 hole, 6 deep,\\for the needle}};
+  \dimH{{57}}{{-{p.R_BOSS}}}{{{p.R_BOSS}}}{{{p.KNOB_TOP}}}{{Ø{f(2 * p.R_BOSS)}}}
+  \dimV{{-13}}{{{p.CAVITY_TOP}}}{{{p.BORE_TOP}}}{{-5}}{{{L(p.CAVITY_TOP, p.BORE_TOP)}}}
+  \dimV{{-13}}{{{p.BORE_TOP}}}{{{p.BOSS_TOP}}}{{-{p.R_SEAL}}}{{{L(p.BORE_TOP, p.BOSS_TOP)}}}
+  \dimV{{-13}}{{{p.BOSS_TOP}}}{{{p.KNOB_TOP}}}{{-{p.R_BOSS}}}{{{L(p.BOSS_TOP, p.KNOB_TOP)}}}
+  \dimV{{-13}}{{{p.KNOB_TOP}}}{{{p.STUB_TOP}}}{{-5.1}}{{{L(p.KNOB_TOP, p.STUB_TOP)}}}
+  \dimV{{-17}}{{{p.CAVITY_TOP}}}{{{p.STUB_TOP}}}{{-{p.R_BOSS}}}{{{L(p.CAVITY_TOP, p.STUB_TOP)}}}
+  \draw[lead] (5.6,{p.KNOB_TOP + 4})--(13,{p.STUB_TOP + 1}) node[note] {{1/8-inch NPT for the valve\\(modelled straight)}};
+  \draw[lead] ({p.R_BORE},{p.KNOB_TOP - 2.5})--(13,{p.KNOB_TOP - 0.5}) node[note] {{Ø{f(2 * p.R_BORE)} water path}};
+  \draw[lead] ({p.R_SEAL},{p.BOSS_TOP - 3.5})--(13,{p.BOSS_TOP - 1.5}) node[note] {{Ø{f(2 * p.R_SEAL)} seals in the\\Ø{f(D)} hole of the dome}};
+  \draw[lead] ({p.R_GROOVE + 0.3},{g})--(13,{g}) node[note] {{groove Ø{f(2 * p.R_GROOVE)}, 2 wide,\\for the 8×1.5 O-ring}};
+  \draw[lead] (5.1,{p.CAVITY_TOP + 6})--(13,{p.CAVITY_TOP + 6.5}) node[note] {{M10×1 outside thread\\printed at Ø{f(p.M10['d'] - p.CLEAR)}}};
+  \draw[lead] ({p.R_NEEDLE},{p.CAVITY_TOP + 2})--(13,{p.CAVITY_TOP + 0.5}) node[note] {{Ø{2 * p.R_NEEDLE:g} hole, {p.NEEDLE_IN} deep,\\for the needle}};
 """
     # The collar comes in two halves: a view from above shows the cut between them.
     plan = r"""\begin{scope}[shift={(110,205)}, x=2mm, y=2mm]
-  \draw[fill=red] (0,0) circle (21.8); \draw[fill=white] (0,0) circle (12.9);
-  \draw[line width=0.8pt] (-21.8,0)--(-12.9,0) (12.9,0)--(21.8,0);
+  \draw[fill=red] (0,0) circle (21.8); \draw[fill=white] (0,0) circle (13);
+  \draw[line width=0.8pt] (-21.8,0)--(-13,0) (13,0)--(21.8,0);
   \node[font=\footnotesize] at (0,16.5) {half A}; \node[font=\footnotesize] at (0,-16.5) {half B};
   \node[anchor=north, font=\footnotesize] at (0,-23) {Seen from above: the two halves meet along this line.};
 \end{scope}"""
@@ -154,6 +159,11 @@ def main():
               files + r"\texttt{needle-stem.step}.\\Print it standing upright, M10 end down; the slicer adds a little support under the knob."),
     ]
     OUT.write_text(dims_macros() + "\n\\newpage\n".join(sheets) + "\n")
+    # Figure 1 in the lesson: the same parts at their nominal sizes.
+    n = p.NOMINAL
+    macros = [r"\newcommand{\%s}{%s}" % (name, path(threaded(n[name], n["threads"].get(name, []))))
+              for name in ("dome", "collar", "stem", "needle")]
+    FIGURE.write_text("\n".join(macros) + "\n")
 
 
 if __name__ == "__main__":

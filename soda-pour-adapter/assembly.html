@@ -99,17 +99,17 @@ const STEPS = [
   ["Main O-ring (9)", "Stretch it over the cap and the support ring. It drops into the slanted groove on top of the collar, just under the ring."],
   ["Dome (6)", "Lower it over the cap until its inner thread meets the thread on the outside of the collar."],
   ["Screw the dome down", "By hand, until it feels firm. The dome's step rests on top of the support ring, and its thread holds the two collar halves together and pulls them up. The collar's slanted face squashes the O-ring into the corner under the ring, and the seal is closed. The collar's flat top stays 0.5 mm below the ring."],
-  ["Needle (5) into the stem (2)", "Before the stem goes on, push the needle into the hole in the bottom of the stem and glue it with epoxy. The needle is a stainless steel tube, 2.4 mm across, cut to 13 mm with its tip ground to a point."],
+  ["Needle (5) into the stem (2)", "Before the stem goes on, push the needle into the hole in the bottom of the stem and glue it with epoxy. The needle is a stainless steel tube, 2 mm across, cut to 13 mm with its tip ground to a point."],
   ["Needle stem (2) and valve (1)", "With the valve closed, screw the stem into the top of the dome. Its own O-ring seals first, then the needle pierces the cap, and the bottle's gas fills the dome too."],
   ["Pour", "Turn the bottle upside down and open the valve. The gas in the bottle pushes the water out through the needle and the valve."],
 ];
 
 // Half profiles (r, z) in mm, z = 0 at the underside of the support ring: the same numbers as the lesson.
 const P = {
-  dome: [[20.92,-12.5],[25,-12.5],[25,4],[18.75,10.25],[18.75,23.3],[16.75,25.3],[9,25.3],[9,40.3],[8,41.3],[6,41.3],[5.5,40.8],[5.5,31.3],[4.46,31.3],[4.46,21.3],[15.75,21.3],[15.75,1.8],[16.8,1.8],[16.8,-3],[20.92,-3]],
-  collar: [[12.9,-0.5],[14.54,-0.5],[16.6,-2.56],[16.6,-3.5],[22,-3.5],[22,-12],[16.2,-12],[12.9,-6.5]],
-  stem: [[1.225,21.3],[5,21.3],[5,31.3],[5.45,31.3],[5.45,32.8],[4.3,32.8],[4.3,34.8],[5.45,34.8],[5.45,41.3],[9,41.3],[9,47.5],[4.85,47.5],[4.85,55.5],[0.8,55.5],[0.8,27.3],[1.225,27.3]],
-  needle: [[0.8,14.3],[1.205,15.3],[1.205,27.3],[0.8,27.3]],
+  dome: [[20.92,-13.2],[25,-13.2],[25,3.8],[19,9.8],[19,23.8],[17,25.8],[9,25.8],[9,40.8],[8,41.8],[6,41.8],[5.5,41.3],[5.5,31.8],[4.46,31.8],[4.46,21.8],[16,21.8],[16,1.8],[17,1.8],[17,-3.2],[20.92,-3.2]],
+  collar: [[13,-0.5],[14.5,-0.5],[16.5,-2.5],[16.5,-3.7],[22,-3.7],[22,-12.7],[16.5,-12.7],[13,-6.5]],
+  stem: [[1.025,21.8],[5,21.8],[5,31.8],[5.4,31.8],[5.4,33.3],[4.3,33.3],[4.3,35.3],[5.4,35.3],[5.4,41.8],[9,41.8],[9,46.8],[4.85,46.8],[4.85,54.8],[0.8,54.8],[0.8,27.8],[1.025,27.8]],
+  needle: [[0.8,14.8],[1,15.8],[1,27.8],[0.8,27.8]],
   // the cap is a cup upside down: a 1.5 mm top over a skirt that screws onto the neck
   cap: [[0.01,18.3],[13.75,18.3],[13.75,2.6],[15.25,2.6],[15.25,19.8],[0.01,19.8]],
   // the bottle's open neck under the cap, where the needle ends up
@@ -206,22 +206,22 @@ const neck = part(P.neck, COL.bottle, rig, 0, TAU, { material: mat(COL.bottle, {
 const collarA = part(P.collar, COL.collar, rig, 0, Math.PI);
 const collarB = part(P.collar, COL.collar, rig, Math.PI, TAU);
 const oringMain = oring(15.75, 1.0, COL.ring, rig);
-const dome = part(P.dome, COL.dome, rig); ribs(dome, 20, 25.5, -4.25, 2, 15, COL.dome);
+const dome = part(P.dome, COL.dome, rig); ribs(dome, 20, 25.5, -4.7, 2, 15, COL.dome);
 
 // The stem turns as one piece with its needle, its O-ring, and the valve screwed on top.
 const stem = new THREE.Group(); rig.add(stem);
 const stemBody = part(P.stem, COL.stem, stem);
 const needle = part(P.needle, COL.needle, stem, 0, TAU, { material: mat(COL.needle, { metalness: 0.6, roughness: 0.3 }) });
-const oringStem = oring(4.95, 0.75, COL.ring, stem); oringStem.position.y = 33.8;
-ribs(stem, 12, 9.4, 44.3, 1.4, 5.5, COL.stem);
+const oringStem = oring(4.95, 0.75, COL.ring, stem); oringStem.position.y = 34.3;
+ribs(stem, 12, 9.4, 44.3, 1.4, 4.5, COL.stem);
 const brass = mat(COL.brass, { metalness: 0.7, roughness: 0.35, flatShading: false });
 const valve = new THREE.Group(); stem.add(valve);
-const vbody = new THREE.Mesh(new THREE.BoxGeometry(14, 12, 12), brass); vbody.position.y = 59; valve.add(vbody);
-const vspout = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 8, 20), brass); vspout.position.y = 69; valve.add(vspout);
-const vstem = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 4, 12), brass); vstem.rotation.x = Math.PI / 2; vstem.position.set(0, 59, 8); valve.add(vstem);
-const leverPivot = new THREE.Group(); leverPivot.position.set(0, 59, 10.5); valve.add(leverPivot);
+const vbody = new THREE.Mesh(new THREE.BoxGeometry(14, 12, 12), brass); vbody.position.y = 58.3; valve.add(vbody);
+const vspout = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 8, 20), brass); vspout.position.y = 68.3; valve.add(vspout);
+const vstem = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 4, 12), brass); vstem.rotation.x = Math.PI / 2; vstem.position.set(0, 58.3, 8); valve.add(vstem);
+const leverPivot = new THREE.Group(); leverPivot.position.set(0, 58.3, 10.5); valve.add(leverPivot);
 const lever = new THREE.Mesh(new THREE.BoxGeometry(24, 3, 2), mat(COL.lever, { flatShading: false })); lever.position.x = 11; leverPivot.add(lever);
-const spoutTip = new THREE.Vector3(0, 73, 0);
+const spoutTip = new THREE.Vector3(0, 72.3, 0);
 const parts = [bottle, cap, neck, collarA, collarB, oringMain, dome, stemBody, needle, oringStem];
 
 // Water drops for the last step.

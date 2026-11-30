@@ -3,7 +3,11 @@
 Each profile is a closed list of (r, z) points: r is the distance from the bottle's axis,
 z the height above the underside of the support ring. Revolving a profile about the axis
 gives the part. model.py builds the solids from these numbers and drawings.py draws the
-part drawings from them, so the print files and the drawings always agree.
+part drawings and the lesson's figure from them, so all of them always agree.
+
+Every height is set as a round step from the one before it. The bottle fixes the support
+ring at 1.8 thick, and the two 0.5 gaps around the collar are part of the design, so the
+collar's top section comes out at 3.2.
 """
 
 # Threads. Printed threads need room to turn: the outside thread is made smaller and the
@@ -19,41 +23,69 @@ def core(d, pitch):
     return d - 1.22687 * pitch
 
 
-# Heights (z) shared by the parts.
+# Heights (z), each a round step from the last.
+GAP = 0.5                            # collar top to ring, and collar shoulder to dome step
 RING_UNDER, RING_TOP = 0.0, 1.8      # support ring, nominal
-THREAD_LOW, THREAD_TOP = -12.0, -3.5 # M44 on the collar
-DOME_LOW, DOME_STEP = -12.5, -3.0    # dome's bottom edge; its step above the collar's shoulder
-CAVITY_TOP, WALL_TOP = 21.3, 25.3    # inside top of the dome; top of its wall
-BORE_TOP, BOSS_TOP = 31.3, 41.3      # top of the M10 thread; top of the boss
-KNOB_TOP, STUB_TOP = 47.5, 55.5      # stem's knob and the valve's stub
+DOME_STEP = RING_TOP - 5             # dome's step above the collar's shoulder
+DOME_LOW = DOME_STEP - 10            # dome's bottom edge
+COLLAR_TOP = RING_UNDER - GAP        # collar's flat top
+THREAD_TOP = DOME_STEP - GAP         # collar's shoulder, top of the M44 thread
+THREAD_LOW = THREAD_TOP - 9          # collar's bottom
+CAVITY_TOP = RING_TOP + 20           # inside top of the dome, 2 above the 18 cap
+WALL_TOP = CAVITY_TOP + 4            # top of the dome's wall
+BORE_TOP = CAVITY_TOP + 10           # top of the M10 thread
+BOSS_TOP = WALL_TOP + 16             # top of the boss; the dome is 55 tall
+KNOB_TOP = BOSS_TOP + 5              # stem's knob; 60 from the dome's bottom
+STUB_TOP = KNOB_TOP + 8              # the valve's stub
 
-R_HOLE44 = (M44["d"] + CLEAR) / 2               # dome's thread hole
-R_CORE44 = core(M44["d"] - CLEAR, M44["pitch"]) / 2   # collar's thread root
-R_HOLE10 = (M10["d"] + CLEAR) / 2               # dome's M10 hole
-R_CORE10 = core(M10["d"] - CLEAR, M10["pitch"]) / 2   # stem's thread root
-R_CORENPT = core(NPT["d"] - CLEAR, NPT["pitch"]) / 2  # stem's stub root
-R_SEAL_BORE = 5.5     # smooth hole the stem O-ring seals in
+# Radii fixed by the design (diameters in the comments).
+R_OUT = 25            # dome, Ø50
+R_WALL = 19           # dome's wall above the cone, Ø38
+R_CAVITY = 16         # dome's inside, Ø32, over the Ø30.5 cap
+R_RING_BORE = 17      # dome's bore round the support ring, Ø34
+R_BOSS = 9            # dome's boss and the stem's knob, Ø18
+R_COLLAR_IN = 13      # collar round the Ø25.5 neck, Ø26
+R_COLLAR_UP = 16.5    # collar above its shoulder, Ø33
+R_SEAL_BORE = 5.5     # smooth hole the stem O-ring seals in, Ø11
 R_SEAL = 5.4          # stem inside that hole
 R_GROOVE = 4.3        # root of the stem O-ring groove (8 x 1.5 O-ring, 20 % squeeze)
-R_NEEDLE = 1.025      # 2.0 mm needle, glued
+R_NEEDLE = 1.025      # hole for the 2.0 mm needle, glued
+R_TUBE = 1.0          # the needle itself
 R_BORE = 0.8          # water path, 1.6 mm
+NEEDLE_IN, NEEDLE_OUT = 6, 7          # needle's length inside the stem and below it
 
-DOME = [(R_HOLE44, DOME_LOW), (25.0, DOME_LOW), (25.0, 4.0), (18.75, 10.25), (18.75, 23.3), (16.75, WALL_TOP),
-        (9.0, WALL_TOP), (9.0, BOSS_TOP - 1), (8.0, BOSS_TOP), (6.0, BOSS_TOP), (R_SEAL_BORE, BOSS_TOP - 0.5),
-        (R_SEAL_BORE, BORE_TOP), (R_HOLE10, BORE_TOP), (R_HOLE10, CAVITY_TOP), (15.75, CAVITY_TOP),
-        (15.75, RING_TOP), (16.8, RING_TOP), (16.8, DOME_STEP), (R_HOLE44, DOME_STEP)]
 
-COLLAR = [(12.9, -0.5), (14.54, -0.5), (16.6, -2.56), (16.6, THREAD_TOP), (R_CORE44, THREAD_TOP),
-          (R_CORE44, THREAD_LOW), (16.2, THREAD_LOW), (12.9, -6.5)]
+def build(clear):
+    """Profiles and threads with the given thread clearance (0 gives the nominal sizes)."""
+    hole44 = (M44["d"] + clear) / 2
+    core44 = core(M44["d"] - clear, M44["pitch"]) / 2
+    hole10 = (M10["d"] + clear) / 2
+    core10 = core(M10["d"] - clear, M10["pitch"]) / 2
+    corenpt = core(NPT["d"] - clear, NPT["pitch"]) / 2
+    dome = [(hole44, DOME_LOW), (R_OUT, DOME_LOW), (R_OUT, DOME_LOW + 17), (R_WALL, DOME_LOW + 23),
+            (R_WALL, WALL_TOP - 2), (R_WALL - 2, WALL_TOP), (R_BOSS, WALL_TOP), (R_BOSS, BOSS_TOP - 1),
+            (R_BOSS - 1, BOSS_TOP), (6.0, BOSS_TOP), (R_SEAL_BORE, BOSS_TOP - 0.5), (R_SEAL_BORE, BORE_TOP),
+            (hole10, BORE_TOP), (hole10, CAVITY_TOP), (R_CAVITY, CAVITY_TOP), (R_CAVITY, RING_TOP),
+            (R_RING_BORE, RING_TOP), (R_RING_BORE, DOME_STEP), (hole44, DOME_STEP)]
+    collar = [(R_COLLAR_IN, COLLAR_TOP), (R_COLLAR_UP - 2, COLLAR_TOP), (R_COLLAR_UP, COLLAR_TOP - 2),
+              (R_COLLAR_UP, THREAD_TOP), (core44, THREAD_TOP), (core44, THREAD_LOW),
+              (R_COLLAR_UP, THREAD_LOW), (R_COLLAR_IN, COLLAR_TOP - 6)]
+    g = BORE_TOP + 1.5                     # bottom of the stem O-ring groove
+    stem = [(R_NEEDLE, CAVITY_TOP), (core10, CAVITY_TOP), (core10, BORE_TOP), (R_SEAL, BORE_TOP),
+            (R_SEAL, g), (R_GROOVE, g), (R_GROOVE, g + 2), (R_SEAL, g + 2), (R_SEAL, BOSS_TOP),
+            (R_BOSS, BOSS_TOP), (R_BOSS, KNOB_TOP), (corenpt, KNOB_TOP), (corenpt, STUB_TOP), (R_BORE, STUB_TOP),
+            (R_BORE, CAVITY_TOP + NEEDLE_IN), (R_NEEDLE, CAVITY_TOP + NEEDLE_IN)]
+    needle = [(R_BORE, CAVITY_TOP - NEEDLE_OUT), (R_TUBE, CAVITY_TOP - NEEDLE_OUT + 1),
+              (R_TUBE, CAVITY_TOP + NEEDLE_IN), (R_BORE, CAVITY_TOP + NEEDLE_IN)]
+    # Threads on each part: (radius of the face it sits on, z from, z to, nominal, outside?)
+    threads = {
+        "dome": [(hole44, DOME_LOW, THREAD_TOP, M44, False), (hole10, CAVITY_TOP, BORE_TOP, M10, False)],
+        "collar": [(core44, THREAD_LOW, THREAD_TOP, M44, True)],
+        "stem": [(core10, CAVITY_TOP, BORE_TOP, M10, True), (corenpt, KNOB_TOP, STUB_TOP, NPT, True)],
+    }
+    return dict(dome=dome, collar=collar, stem=stem, needle=needle, threads=threads)
 
-STEM = [(R_NEEDLE, CAVITY_TOP), (R_CORE10, CAVITY_TOP), (R_CORE10, BORE_TOP), (R_SEAL, BORE_TOP),
-        (R_SEAL, 32.8), (R_GROOVE, 32.8), (R_GROOVE, 34.8), (R_SEAL, 34.8), (R_SEAL, BOSS_TOP),
-        (9.0, BOSS_TOP), (9.0, KNOB_TOP), (R_CORENPT, KNOB_TOP), (R_CORENPT, STUB_TOP), (R_BORE, STUB_TOP),
-        (R_BORE, CAVITY_TOP + 6), (R_NEEDLE, CAVITY_TOP + 6)]
 
-# Threads on each part: (radius of the face it sits on, z from, z to, nominal, outside?)
-THREADS = {
-    "dome": [(R_HOLE44, DOME_LOW, THREAD_TOP, M44, False), (R_HOLE10, CAVITY_TOP, BORE_TOP, M10, False)],
-    "collar": [(R_CORE44, THREAD_LOW, THREAD_TOP, M44, True)],
-    "stem": [(R_CORE10, CAVITY_TOP, BORE_TOP, M10, True), (R_CORENPT, KNOB_TOP, STUB_TOP, NPT, True)],
-}
+PRINTED = build(CLEAR)
+NOMINAL = build(0)
+DOME, COLLAR, STEM, THREADS = PRINTED["dome"], PRINTED["collar"], PRINTED["stem"], PRINTED["threads"]

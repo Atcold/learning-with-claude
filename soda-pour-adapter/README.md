@@ -6,4 +6,4 @@ An adapter that seals under the support ring of a PCO 1881 bottle, pierces the f
 - `assembly.html`: the assembly as a 3D animation, step by step; open it in a browser.
 - `parts.py`: the three printed parts as numbers, shared by the next two scripts.
 - `model.py`: builds the parts with real threads and writes STEP and STL files to `build/` for Bambu Studio. Run it with `uv run --with build123d --with bd_warehouse python model.py`.
-- `drawings.py`: writes the part drawings the lesson ends with; the lesson's build runs it.
+- `drawings.py`: writes the part drawings the lesson ends with and the part outlines in its first figure; the lesson's build runs it.
