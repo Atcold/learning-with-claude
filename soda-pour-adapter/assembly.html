@@ -82,8 +82,22 @@ ol.steps li:not(.active) .d { display: none; }
   label.toggle input { width: 20px; height: 20px; }
   .long { display: none; }
   .short { display: inline; }
-  .now { display: flex; gap: 8px; font-weight: 600; font-size: 1.05rem; text-align: center; }
-  .now .n { font: 500 13px var(--font-mono); color: var(--accent); padding-top: 3px; }
+  /* the step title, with an ⓘ button that opens the step's description above it */
+  .now { display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; }
+  .now-head { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1.05rem; }
+  .now .n { font: 500 13px var(--font-mono); color: var(--accent); }
+  #info {
+    width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; font-size: 18px; line-height: 1;
+    background: color-mix(in srgb, var(--panel) 75%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+  }
+  #info[aria-expanded="true"] { background: var(--accent); color: var(--panel); }
+  .now-d {
+    margin: 0; max-width: 34em; padding: 10px 14px; border-radius: 12px; font-size: 0.95rem;
+    background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+  }
+  .now-d[hidden] { display: none; }
   .controls { justify-content: center; }
   .controls button, label.toggle {
     border-radius: 999px; border: 0; padding: 8px 16px; margin: 0;
@@ -107,7 +121,10 @@ ol.steps li:not(.active) .d { display: none; }
       <h1>Sealed pour adapter</h1>
       <p class="sub">How it goes onto a PCO 1881 bottle. Part numbers match the lesson's drawing.</p>
     </div>
-    <div class="now"><span class="n" id="now-n"></span><span id="now-t"></span></div>
+    <div class="now">
+      <div class="now-head"><span class="n" id="now-n"></span><span id="now-t"></span><button id="info" type="button" aria-label="Show the description" aria-expanded="false">&#x24D8;&#xFE0E;</button></div>
+      <p class="now-d" id="now-d" hidden></p>
+    </div>
     <div class="controls">
       <button id="prev" type="button" title="Back" aria-label="Back">&#x23EE;&#xFE0E;</button>
       <button id="again" type="button" title="Replay this step" aria-label="Replay this step">&#x21BB;</button>
@@ -328,6 +345,7 @@ function mark() {
   [...list.children].forEach((li, i) => li.classList.toggle("active", i === step));
   document.getElementById("now-n").textContent = `${String(step).padStart(2, "0")}/${String(STEPS.length - 1).padStart(2, "0")}`;
   document.getElementById("now-t").textContent = STEPS[step][0];
+  document.getElementById("now-d").textContent = STEPS[step][1];
   // Scroll only the list to the active step; scrollIntoView would scroll the whole page on a phone.
   const li = list.children[step], top = li.offsetTop - list.offsetTop;
   if (top < list.scrollTop) list.scrollTop = top;
@@ -342,6 +360,11 @@ function go(i, all = false) {
 }
 document.getElementById("next").addEventListener("click", () => go(step + 1));
 document.getElementById("again").addEventListener("click", () => go(step));
+// The description stays open across steps until ⓘ is tapped again.
+document.getElementById("info").addEventListener("click", e => {
+  const d = document.getElementById("now-d"), open = d.hidden;
+  d.hidden = !open; e.currentTarget.setAttribute("aria-expanded", open);
+});
 document.getElementById("prev").addEventListener("click", () => { step = Math.max(0, step - 1); t = 1; running = false; playAll = false; clearDrops(); mark(); });
 playBtn.addEventListener("click", () => {
   if (playAll) { playAll = false; running = false; mark(); return; }
