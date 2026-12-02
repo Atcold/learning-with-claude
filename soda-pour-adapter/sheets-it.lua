@@ -9,10 +9,9 @@ local patterns = {
   {"(M%d+×%d) inside thread, (%d+) long", "filettatura interna %1, lunga %2"},
   {"(M%d+×%d) inside thread", "filettatura interna %1"},
   {"(M%d+×%d) outside thread", "filettatura esterna %1"},
-  {"(Ø[%d.]+) water path", "passaggio dell'acqua %1"},
   {"(Ø[%d.]+) seals in the\\\\(Ø[%d.]+) hole of the dome", "%1 fa tenuta nel\\\\foro %2 della cupola"},
   {"groove (Ø[%d.]+), (%d+) wide,\\\\for the 8×1.5 O%-ring", "gola %1, larga %2,\\\\per l'O-ring 8×1,5"},
-  {"(Ø[%d.]+) hole, (%d+) deep,\\\\for the needle", "foro %1, profondo %2,\\\\per l'ago"},
+  {"(Ø[%d.]+) hole right through,\\\\for the needle", "foro %1 passante,\\\\per l'ago"},
 }
 local plain = {
   {"Sealed pour adapter", "Adattatore sigillato per versare"},
