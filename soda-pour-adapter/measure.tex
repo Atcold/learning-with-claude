@@ -4,7 +4,7 @@
 \documentclass[11pt,letterpaper]{article}
 \usepackage{alfdoc}
 \usepackage{array}
-\newgeometry{hmargin=11.8mm, vmargin=8.4mm}  % centres the 192 x 262 frame on letter paper
+\newgeometry{hmargin=8.35mm, vmargin=8.4mm}  % the 199 x 262 frame, equal margins on letter paper
 \pagestyle{empty}
 
 \tikzset{dimline/.style={<->, line width=0.3pt}, extl/.style={line width=0.25pt},
@@ -22,22 +22,22 @@
 \noindent
 \begin{tikzpicture}[x=1mm, y=1mm]
   % border and title block, as on the part drawings
-  \draw[line width=0.6pt] (0,0) rectangle (192,262);
-  \draw (80,0) rectangle (192,30); \draw (80,10)--(192,10) (80,20)--(192,20);
-  \draw (117,0)--(117,20) (154,0)--(154,20);
-  \node[anchor=north west, font=\tiny, text=black!55, inner sep=1.2pt] at (80,30) {Sheet};
-  \node[anchor=west, font=\large\bfseries] at (82,24) {Bottle neck};
-  \node[anchor=east, font=\footnotesize] at (190,24) {Sealed pour adapter};
-  \foreach \x/\y/\l/\v in {80/20/Part no./SPA-M, 117/20/Measured with/calipers, 154/20/Scale/2:1,
-                           80/10/Units/mm, 117/10/Date/\rule{0pt}{0pt}, 154/10/Bottle/Hal's}{
+  \draw[line width=0.6pt] (0,0) rectangle (199,262);
+  \draw (87,0) rectangle (199,30); \draw (87,10)--(199,10) (87,20)--(199,20);
+  \draw (124,0)--(124,20) (161,0)--(161,20);
+  \node[anchor=north west, font=\tiny, text=black!55, inner sep=1.2pt] at (87,30) {Sheet};
+  \node[anchor=west, font=\large\bfseries] at (89,24) {Bottle neck};
+  \node[anchor=east, font=\footnotesize] at (197,24) {Sealed pour adapter};
+  \foreach \x/\y/\l/\v in {87/20/Part no./SPA-M, 124/20/Measured with/calipers, 161/20/Scale/2:1,
+                           87/10/Units/mm, 124/10/Date/\rule{0pt}{0pt}, 161/10/Bottle/Hal's}{
     \node[anchor=north west, font=\tiny, text=black!55, inner sep=1.2pt] at (\x,\y) {\l};
     \node[anchor=south west, font=\footnotesize, inner sep=1.5pt] at (\x,\y-10) {\v};}
 
-  \node[anchor=north west, align=left, font=\footnotesize, text width=184mm] at (4,258)
+  \node[anchor=north west, align=left, font=\footnotesize, text width=191mm] at (4,258)
     {Measure two bottles and write each size in its column, to 0.1\,mm. The support ring is the wide, flat ring just under the cap, and the collar presses against its underside, so all heights start from that face. For G, H, and I, hold a ruler flat against the underside of the ring and mark the three heights on the bottle with a marker.};
 
   % the neck in side view, 2:1, z = 0 at the underside of the support ring
-  \begin{scope}[shift={(96,191)}, x=2mm, y=2mm]
+  \begin{scope}[shift={(99.5,191)}, x=2mm, y=2mm]
     \foreach \s in {1,-1}{\begin{scope}[xscale=\s]
       \draw[fill=grey, line join=round] (0,6)--(15.25,6)--(15.25,21)--(0,21);            % cap
       \draw[fill=grey, line join=round] (0,2)--(14.8,2)--(14.8,5.6)--(0,5.6);           % tamper band
@@ -65,9 +65,9 @@
   \end{scope}
 
   % the table
-  \node[anchor=north, inner sep=0pt] at (96,146) {\footnotesize
+  \node[anchor=north, inner sep=0pt] at (99.5,146) {\footnotesize
     \renewcommand{\arraystretch}{1.35}%
-    \begin{tabular}{>{\bfseries}c p{38mm} p{66mm} p{25mm} p{25mm}}
+    \begin{tabular}{>{\bfseries}c p{40mm} p{69mm} p{26mm} p{26mm}}
       \hline
       & What & How & Bottle 1 & Bottle 2 \\ \hline
       A & Cap, Ø & Jaws across the top of the cap, over the ribs. & & \\ \hline
