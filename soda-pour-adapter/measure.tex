@@ -3,7 +3,7 @@
 % !TEX program = lualatex
 \documentclass[11pt,letterpaper]{article}
 \usepackage{alfdoc}
-\usepackage{array}
+\usepackage{array,tabularx}
 \newgeometry{hmargin=8.35mm, vmargin=8.4mm}  % the 199 x 262 frame, equal margins on letter paper
 \pagestyle{empty}
 
@@ -33,7 +33,7 @@
     \node[anchor=north west, font=\tiny, text=black!55, inner sep=1.2pt] at (\x,\y) {\l};
     \node[anchor=south west, font=\footnotesize, inner sep=1.5pt] at (\x,\y-10) {\v};}
 
-  \node[anchor=north west, align=left, font=\footnotesize, text width=191mm] at (4,258)
+  \node[anchor=north west, align=justify, font=\footnotesize, text width=187mm] at (6,258)
     {Measure two bottles and write each size in its column, to 0.1\,mm. The support ring is the wide, flat ring just under the cap, and the collar presses against its underside, so all heights start from that face. For G, H, and I, hold a ruler flat against the underside of the ring and mark the three heights on the bottle with a marker.};
 
   % the neck in side view, 2:1, z = 0 at the underside of the support ring
@@ -67,7 +67,7 @@
   % the table
   \node[anchor=north, inner sep=0pt] at (99.5,146) {\footnotesize
     \renewcommand{\arraystretch}{1.35}%
-    \begin{tabular}{>{\bfseries}c p{40mm} p{69mm} p{26mm} p{26mm}}
+    \begin{tabularx}{187mm}{@{}>{\bfseries}c p{40mm} X p{26mm} p{26mm}@{}}
       \hline
       & What & How & Bottle 1 & Bottle 2 \\ \hline
       A & Cap, Ø & Jaws across the top of the cap, over the ribs. & & \\ \hline
@@ -83,6 +83,6 @@
       K & Collar, off the bottle & Hold the halves closed in your hand: do they meet flush? & yes \quad no & \\
       L & Collar, bore Ø & Halves held closed, jaws inside the small bore at the top (drawn Ø26). & & \\ \hline
       M & Collar, seam gap & Halves on the bottle, pressed up to the ring: the gap at the seam. & & \\ \hline
-    \end{tabular}};
+    \end{tabularx}};
 \end{tikzpicture}
 \end{document}
