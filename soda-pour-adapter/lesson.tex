@@ -24,8 +24,8 @@
 % Each custom part is a half profile, drawn on both sides of the axis.
 \newcommand{\both}[1]{\foreach \s in {1,-1}{\begin{scope}[xscale=\s]#1\end{scope}}}
 \input{build/figure.tex}  % \dome, \collar, \stem, \needle, written by drawings.py from parts.py
-\newcommand{\bottle}{(0,19.8)--(15.25,19.8)--(15.25,2.3)--(13,2.3)--(13,1.8)--(16.5,1.8)--(16.5,0)--(12.75,0)--(12.75,-8)--(18,-16)--(26,-24)}
-\newcommand{\bottlein}{(24.5,-24)--(16.8,-16.5)--(10.85,-9.5)--(10.85,18.3)--(0,18.3)}
+\newcommand{\bottle}{(0,20)--(15.25,20)--(15.25,2.5)--(13,2.5)--(13,2)--(16.5,2)--(16.5,0)--(12.75,0)--(12.75,-8)--(18,-16)--(26,-24)}
+\newcommand{\bottlein}{(24.5,-24)--(16.8,-16.5)--(10.85,-9.5)--(10.85,18.5)--(0,18.5)}
 
 \begin{document}
 \maketitle
@@ -40,19 +40,19 @@
   \both{\draw[part=blue] \stem;}
   \both{\fill[black!45] \needle; \draw \needle;}
   % the valve, a bought brass part, screwed onto the stem
-  \draw[fill=orange] (-7,50.3) rectangle (7,63.3); \draw[fill=orange] (-2.6,63.3) rectangle (2.6,70.3); \fill[white] (-0.8,50.3) rectangle (0.8,70.3);
-  \both{\fill[ring] (15.75,-1.05) circle (1); \fill[ring] (4.95,34.3) circle (.75);}
+  \draw[fill=orange] (-7,50.5) rectangle (7,63.5); \draw[fill=orange] (-2.6,63.5) rectangle (2.6,70.5); \fill[white] (-0.8,50.5) rectangle (0.8,70.5);
+  \both{\fill[ring] (15.75,-1.05) circle (1); \fill[ring] (4.95,34.5) circle (.75);}
   \draw[draw opacity=.35] (0,-27)--(0,74);  % the axis
   % dimensions
-  \draw[ext] (-25,-13.2)--(-25,-18); \draw[ext] (25,-13.2)--(25,-18);
+  \draw[ext] (-25,-13)--(-25,-18); \draw[ext] (25,-13)--(25,-18);
   \draw[dim] (-25,-17)--(25,-17) node[midway, below, font=\scriptsize] {Ø50};
-  \draw[ext] (-25,-13.2)--(-34,-13.2); \draw[ext] (-9,46.8)--(-34,46.8);
-  \draw[dim] (-33,-13.2)--(-33,46.8) node[midway, left, font=\scriptsize, rotate=90, anchor=south] {60};
+  \draw[ext] (-25,-13)--(-34,-13); \draw[ext] (-9,47)--(-34,47);
+  \draw[dim] (-33,-13)--(-33,47) node[midway, left, font=\scriptsize, rotate=90, anchor=south] {60};
   % labels
   \foreach \x/\z/\y/\t in {
       7/57/66/{1\quad valve, a brass mini ball valve},
-      9/44.3/57/{2\quad needle stem},
-      5.2/34.3/48/{3\quad stem O-ring, 8×1.5},
+      9/44.5/57/{2\quad needle stem},
+      5.2/34.5/48/{3\quad stem O-ring, 8×1.5},
       5/26/39/{4\quad M10×1 thread that drives the needle},
       1.1/16/31/{5\quad needle, 2\,mm stainless tube},
       19/18/23/{6\quad dome},
@@ -77,7 +77,7 @@ Three parts are printed, in PETG at 100\,\% infill. The numbers are the ones in 
 \begin{itemize}[nosep]
   \item \textbf{Dome (6)}: slides over the capped neck, rests on top of the support ring, and screws onto the collar with an M44×2 thread (44\,mm across, one ridge every 2\,mm). Its top holds the stem.
   \item \textbf{Split collar (10)}, two halves: goes round the neck under the support ring and carries the outside of the M44×2 thread. Its slanted top face pushes the main O-ring into the corner under the ring.
-  \item \textbf{Needle stem (2)}: screws into the dome with the M10×1 thread, which drives the needle through the cap. It has a groove for its O-ring, a 2\,mm hole for the needle, and a 1/8-inch NPT thread on top for the valve.
+  \item \textbf{Needle stem (2)}: screws into the dome with the M10×1 thread, which drives the needle through the cap. It has a groove for its O-ring, a 2\,mm hole right through it for the needle, so the water touches only steel and the brass valve, and a 1/8-inch NPT thread on top for the valve.
 \end{itemize}
 Sheets 1 to 3 at the end draw each part with its measurements, and \name{model.py} writes the files for the printer, one STEP file per part. Before printing, measure your bottle with calipers (\emph{calibro}): the support ring's diameter and thickness, the neck's diameter below the ring, and the cap's diameter and height. The model takes those numbers.
 
@@ -92,7 +92,7 @@ Sheets 1 to 3 at the end draw each part with its measurements, and \name{model.p
 Part & What to buy & What it does & Price \\
 \midrule
 Valve (1) & brass mini ball valve, 1/8-inch NPT female × male, pack of 2 & opens and closes the flow & 9.95\,USD \\
-Needle (5) & 304 stainless tube, 2.0\,mm × 1.6\,mm, 10 pieces of 305\,mm & cut to 13\,mm, ground to a point, glued into the stem & 7.49\,USD \\
+Needle (5) & 304 stainless tube, 2.0\,mm × 1.6\,mm, 10 pieces of 305\,mm & cut to 40\,mm, ground to a point, glued into the stem & 7.49\,USD \\
 Main O-ring (9) & NBR, 30\,mm inside × 2\,mm (sold as 34×30×2), 50 pieces & seals the dome to the bottle under the ring & 7.19\,USD \\
 Stem O-ring (3) & NBR, 8\,mm inside × 1.5\,mm (sold as 11×8×1.5), 50 pieces & seals the stem in the top of the dome & 5.99\,USD \\
 Epoxy & two-part, 5-minute & glues the needle into the stem & \\
@@ -104,10 +104,10 @@ Epoxy & two-part, 5-minute & glues the needle into the stem & \\
 
 Grind the tube's end to a slanted point, so that it cuts through the cap instead of punching out a disc that could clog it. Use a fine metal file (\emph{lima}) or a Dremel with a small grinding stone (\emph{mola}).
 \begin{enumerate}[nosep]
-  \item Cut a 13\,mm piece with the Dremel's cutting disc or the file; pliers would crush the 0.2\,mm wall.
+  \item Cut a 40\,mm piece with the Dremel's cutting disc or the file; pliers would crush the 0.2\,mm wall.
   \item Hold the piece with pliers, or push it into a cork, and tilt it to about 20° from the file.
   \item Rub the end along the file without turning the tube, until the end is one slanted face that ends in a point.
-  \item Clear the burr inside the tip with a pin, rinse it, and glue the other end into the stem with epoxy.
+  \item Clear the burr inside the tip with a pin, rinse it, push the other end up through the stem until it is flush with the top of the valve thread, and glue it there with epoxy. % Review (a fellow tinkerer): “For the needle stem, the entire length of it should be metal, prevents you from drinking microplastics.”
 \end{enumerate}
 
 \newgeometry{margin=8mm}

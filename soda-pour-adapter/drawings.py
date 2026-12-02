@@ -136,11 +136,10 @@ def main():
   \dimV{{-13}}{{{p.KNOB_TOP}}}{{{p.STUB_TOP}}}{{-5.1}}{{{L(p.KNOB_TOP, p.STUB_TOP)}}}
   \dimV{{-17}}{{{p.CAVITY_TOP}}}{{{p.STUB_TOP}}}{{-{p.R_BOSS}}}{{{L(p.CAVITY_TOP, p.STUB_TOP)}}}
   \draw[lead] (5.6,{p.KNOB_TOP + 4})--(13,{p.STUB_TOP + 1}) node[note] {{1/8-inch NPT for the valve\\(modelled straight)}};
-  \draw[lead] ({p.R_BORE},{p.KNOB_TOP - 2.5})--(13,{p.KNOB_TOP - 0.5}) node[note] {{Ø{f(2 * p.R_BORE)} water path}};
   \draw[lead] ({p.R_SEAL},{p.BOSS_TOP - 3.5})--(13,{p.BOSS_TOP - 1.5}) node[note] {{Ø{f(2 * p.R_SEAL)} seals in the\\Ø{f(D)} hole of the dome}};
   \draw[lead] ({p.R_GROOVE + 0.3},{g})--(13,{g}) node[note] {{groove Ø{f(2 * p.R_GROOVE)}, 2 wide,\\for the 8×1.5 O-ring}};
   \draw[lead] (5.1,{p.CAVITY_TOP + 6})--(13,{p.CAVITY_TOP + 6.5}) node[note] {{M10×1 outside thread\\printed at Ø{f(p.M10['d'] - p.CLEAR)}}};
-  \draw[lead] ({p.R_NEEDLE},{p.CAVITY_TOP + 2})--(13,{p.CAVITY_TOP + 0.5}) node[note] {{Ø{2 * p.R_NEEDLE:g} hole, {p.NEEDLE_IN} deep,\\for the needle}};
+  \draw[lead] ({p.R_NEEDLE},{p.CAVITY_TOP + 2})--(13,{p.CAVITY_TOP + 0.5}) node[note] {{Ø{2 * p.R_NEEDLE:g} hole right through,\\for the needle}};
 """
     # The collar comes in two halves: a view from above shows the cut between them.
     plan = r"""\begin{scope}[shift={(110,205)}, x=2mm, y=2mm]

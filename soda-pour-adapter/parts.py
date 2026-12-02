@@ -6,8 +6,8 @@ gives the part. model.py builds the solids from these numbers and drawings.py dr
 part drawings and the lesson's figure from them, so all of them always agree.
 
 Every height is set as a round step from the one before it. The bottle fixes the support
-ring at 1.8 thick, and the two 0.5 gaps around the collar are part of the design, so the
-collar's top section comes out at 3.2.
+ring at 2 thick (nominal, until a bottle is measured), and the two 0.5 gaps around the collar
+are part of the design, so the collar is 3 above its shoulder and 12 overall.
 """
 
 # Threads. Printed threads need room to turn: the outside thread is made smaller and the
@@ -25,7 +25,7 @@ def core(d, pitch):
 
 # Heights (z), each a round step from the last.
 GAP = 0.5                            # collar top to ring, and collar shoulder to dome step
-RING_UNDER, RING_TOP = 0.0, 1.8      # support ring, nominal
+RING_UNDER, RING_TOP = 0.0, 2.0      # support ring, nominal until measured
 DOME_STEP = RING_TOP - 5             # dome's step above the collar's shoulder
 DOME_LOW = DOME_STEP - 10            # dome's bottom edge
 COLLAR_TOP = RING_UNDER - GAP        # collar's flat top
@@ -49,10 +49,11 @@ R_COLLAR_UP = 16.5    # collar above its shoulder, Ø33
 R_SEAL_BORE = 5.5     # smooth hole the stem O-ring seals in, Ø11
 R_SEAL = 5.4          # stem inside that hole
 R_GROOVE = 4.3        # root of the stem O-ring groove (8 x 1.5 O-ring, 20 % squeeze)
-R_NEEDLE = 1.025      # hole for the 2.0 mm needle, glued
+R_NEEDLE = 1.025      # hole for the 2.0 mm needle, glued along the whole stem
 R_TUBE = 1.0          # the needle itself
-R_BORE = 0.8          # water path, 1.6 mm
-NEEDLE_IN, NEEDLE_OUT = 6, 7          # needle's length inside the stem and below it
+R_BORE = 0.8          # the needle's inside, 1.6 mm: the water touches only steel and the brass valve
+NEEDLE_OUT = 7                        # needle's length below the stem
+NEEDLE_IN = STUB_TOP - CAVITY_TOP     # and inside it, up to the top of the valve thread: 33
 
 
 def build(clear):
@@ -73,8 +74,7 @@ def build(clear):
     g = BORE_TOP + 1.5                     # bottom of the stem O-ring groove
     stem = [(R_NEEDLE, CAVITY_TOP), (core10, CAVITY_TOP), (core10, BORE_TOP), (R_SEAL, BORE_TOP),
             (R_SEAL, g), (R_GROOVE, g), (R_GROOVE, g + 2), (R_SEAL, g + 2), (R_SEAL, BOSS_TOP),
-            (R_BOSS, BOSS_TOP), (R_BOSS, KNOB_TOP), (corenpt, KNOB_TOP), (corenpt, STUB_TOP), (R_BORE, STUB_TOP),
-            (R_BORE, CAVITY_TOP + NEEDLE_IN), (R_NEEDLE, CAVITY_TOP + NEEDLE_IN)]
+            (R_BOSS, BOSS_TOP), (R_BOSS, KNOB_TOP), (corenpt, KNOB_TOP), (corenpt, STUB_TOP), (R_NEEDLE, STUB_TOP)]
     needle = [(R_BORE, CAVITY_TOP - NEEDLE_OUT), (R_TUBE, CAVITY_TOP - NEEDLE_OUT + 1),
               (R_TUBE, CAVITY_TOP + NEEDLE_IN), (R_BORE, CAVITY_TOP + NEEDLE_IN)]
     # Threads on each part: (radius of the face it sits on, z from, z to, nominal, outside?)

@@ -1,10 +1,10 @@
-"""Build the three printed parts with real threads and write STEP and STL files to build/.
+"""Build the three printed parts with real threads and write STEP and STL files and a 3MF plate to build/.
 
 Run:  uv run --with build123d --with bd_warehouse python model.py
 """
 from pathlib import Path
 
-from build123d import Axis, Face, Keep, Plane, Pos, Wire, export_step, export_stl, revolve, split
+from build123d import Axis, Face, Keep, Mesher, Plane, Pos, Wire, export_step, export_stl, revolve, split
 from bd_warehouse.thread import IsoThread
 
 import parts as p
@@ -39,6 +39,19 @@ def main():
         bb = solid.bounding_box()
         print(f"{name:14s} {bb.size.X:6.1f} x {bb.size.Y:6.1f} x {bb.size.Z:6.1f} mm   {solid.volume / 1000:6.2f} cm3"
               f"   valid={solid.is_valid}")
+    plate(files)
+
+
+def plate(files):
+    """All four parts on one plate, upright as modelled and 10 apart, as a 3MF for Bambu Studio."""
+    mesher = Mesher()
+    x = 0
+    for name, solid in files.items():
+        bb = solid.bounding_box()
+        placed = Pos(x - bb.min.X, -bb.center().Y, -bb.min.Z) * solid
+        mesher.add_shape(placed, linear_deflection=0.01, angular_deflection=0.1, part_number=name)
+        x += bb.size.X + 10
+    mesher.write(str(OUT / "soda-pour-adapter.3mf"))
 
 
 if __name__ == "__main__":
