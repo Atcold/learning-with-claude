@@ -1,7 +1,7 @@
 % Measuring sheet for the bottle neck: the sizes the split collar has to fit.
 % Build with:  latexmk -jobname=soda-pour-adapter-measure measure.tex
 % !TEX program = lualatex
-\documentclass[11pt,a4paper]{article}
+\documentclass[11pt,letterpaper]{article}
 \usepackage{alfdoc}
 \usepackage{array}
 \newgeometry{margin=8mm}
@@ -22,7 +22,7 @@
 \noindent
 \begin{tikzpicture}[x=1mm, y=1mm]
   % border and title block, as on the part drawings
-  \draw[line width=0.6pt] (0,0) rectangle (192,278);
+  \draw[line width=0.6pt] (0,0) rectangle (192,262);
   \draw (80,0) rectangle (192,30); \draw (80,10)--(192,10) (80,20)--(192,20);
   \draw (117,0)--(117,20) (154,0)--(154,20);
   \node[anchor=north west, font=\tiny, text=black!55, inner sep=1.2pt] at (80,30) {Sheet};
@@ -33,11 +33,11 @@
     \node[anchor=north west, font=\tiny, text=black!55, inner sep=1.2pt] at (\x,\y) {\l};
     \node[anchor=south west, font=\footnotesize, inner sep=1.5pt] at (\x,\y-10) {\v};}
 
-  \node[anchor=north west, align=left, font=\footnotesize, text width=184mm] at (4,274)
+  \node[anchor=north west, align=left, font=\footnotesize, text width=184mm] at (4,258)
     {Measure two bottles and write each size in its column, to 0.1\,mm. The support ring is the wide, flat ring just under the cap, and the collar presses against its underside, so all heights start from that face. For G, H, and I, hold a ruler flat against the underside of the ring and mark the three heights on the bottle with a marker.};
 
   % the neck in side view, 2:1, z = 0 at the underside of the support ring
-  \begin{scope}[shift={(96,204)}, x=2mm, y=2mm]
+  \begin{scope}[shift={(96,191)}, x=2mm, y=2mm]
     \foreach \s in {1,-1}{\begin{scope}[xscale=\s]
       \draw[fill=grey, line join=round] (0,6)--(15.25,6)--(15.25,21)--(0,21);            % cap
       \draw[fill=grey, line join=round] (0,2)--(14.8,2)--(14.8,5.6)--(0,5.6);           % tamper band
@@ -65,8 +65,8 @@
   \end{scope}
 
   % the table
-  \node[anchor=north west, inner sep=0pt] at (4,160) {\footnotesize
-    \renewcommand{\arraystretch}{1.55}%
+  \node[anchor=north west, inner sep=0pt] at (4,146) {\footnotesize
+    \renewcommand{\arraystretch}{1.35}%
     \begin{tabular}{>{\bfseries}c p{40mm} p{70mm} p{22mm} p{22mm}}
       \hline
       & What & How & Bottle 1 & Bottle 2 \\ \hline
