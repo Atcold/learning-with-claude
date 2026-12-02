@@ -234,6 +234,27 @@ $ adb shell settings put global auto_time 1 # set the clock from the network
 
 The last line came from a commit that \texttt{git lg} on the phone listed as made ‘in the future’. The phone's automatic time was off, and its clock ran half a minute behind the Mac's, so a commit made on the Mac seconds earlier was still ahead of the phone's clock. With network time on, both clocks read the same.
 
+\section*{Rooting}
+
+The phone was rooted on Tue 1 Dec. Unlocking the bootloader erases everything on it, so the backup came first. \texttt{adb pull} copied the shared storage, the folders every app can see, such as \texttt{DCIM}, \texttt{Pictures}, \texttt{Download}, and \texttt{Music}, 12 GB in all, to \name{AlfMAC4}, together with \name{Termux}'s home folder as one archive and the list of the 58 apps installed. The camera roll was already on my 2 TB drive, so the photos needed only a check against it.
+
+Unlocking and patching go through fastboot, the bootloader's own mode, in which the phone takes commands over USB from a tool of the same name. The phone has two copies of its system partitions, slots \texttt{a} and \texttt{b}, so that an update can be written to one while the phone runs from the other, and it was running from slot \texttt{a}. \name{Magisk} patches the boot image, so it needs that image first. OnePlus's full package for \name{OxygenOS} 11.1.2.2 holds every partition's image packed into one \texttt{payload.bin}, and \texttt{payload-dumper-go} unpacks \texttt{boot.img} from it. The \name{Magisk} app, on the phone, then patches that image:
+
+\begin{pane}
+$ adb reboot bootloader # restart into fastboot
+$ fastboot flashing unlock # confirm on the phone with the volume keys; this erases it
+$ fastboot flash boot_a magisk_patched-31100_kJ4VV.img # the patched image, into slot a
+$ fastboot reboot
+\end{pane}
+
+\name{Magisk} also ships the patching script that its app runs, and running that script over \name{adb} gave an image that started the phone with no root. The script has to guess some of the phone's settings, which the app reads from the phone itself, so the app's image was the one that worked.
+
+Five small partitions hold data that belongs to this one phone, and nothing can rebuild them if a bad flash damages them. \texttt{persist} keeps the sensors' calibration, the Wi-Fi and Bluetooth addresses, and the keys for protected video. \texttt{modemst1}, \texttt{modemst2}, \texttt{fsg}, and \texttt{fsc} hold the modem's own small file system, with the IMEI, which identifies the phone on the mobile network, and the radio's calibration. Reading a partition needs root, so they were copied right after rooting, 38 MB in all, and they go on the 2 TB drive.
+
+\name{Magisk} gives root only to the apps in its \name{Superuser} list. Two are there. The first is \name{Shell}, the account that \texttt{adb shell} runs as, so \name{AlfMAC4} can run \texttt{su} over USB; that is how the \name{Termux} home went back into \name{Termux}'s private folder, which no other app may write. Every computer allowed to use USB debugging gets root this way, and only \name{AlfMAC4} is. The second is \name{Termux}, so that \name{htop} reads \texttt{/proc/stat} and draws every core: in \name{Termux}, \texttt{htop} is now a shell function that starts a small script, \texttt{Termux/htop-root} in my settings, through \texttt{su}, and the script starts \name{htop}. Root's \name{htop} runs in a terminal that \texttt{su} opens for it and never hears when the window changes size, so the script checks the size twice a second and tells it.
+
+The erase changed three things that the backup did not bring back. \name{Termux} reinstalled as a new Android account, \texttt{u0\_a227}. Its SSH server made new host keys, the keys that prove to every client that it is talking to \name{AlfDROID}, because they live in \texttt{\$PREFIX/etc/ssh}, outside the home folder, so each client warns once that the key has changed and has to accept the new one. And \texttt{pkg upgrade} brought a newer \texttt{termux-exec}, the library that lets a script's \texttt{\#!/usr/bin/env} line work on Android. \name{Termux:Boot} runs its scripts without it, so the boot scripts now start each Python program with \texttt{python3} by name.
+
 \section*{The USB-C port}
 
 The cable goes into the phone at a slant, with one side deeper than the other, and holds loosely, while the same cable clicks into the Mac. The port looks clean, so its metal shell or the contact tongue inside is probably bent. \name{adb} still sees the phone through it. A server needs a port that holds its power cable firmly. The port sits on a small board at the bottom of the phone, and iFixit replaces that board in about 40 minutes, opening the phone from the back~\cite{ifixit}.
@@ -242,18 +263,19 @@ The cable goes into the phone at a slant, with one side deeper than the other, a
 
 
 \begin{enumerate}[leftmargin=2em,itemsep=1pt]
-\item Look at the USB-C port under the microscope, and replace its board if the tongue or the shell is bent.
-
-\item Ask T-Mobile what a data-only line with a physical nano-SIM costs per month, so the phone stays online over mobile data in a power cut.
-\item Note the apps still on the phone and check that its photos are backed up.
-\item Unlock the bootloader, which erases the phone, install \name{Magisk}, and add the \name{ACC} module with a charge limit of 80\% and a low charging current. Leave the phone plugged in for a day and check that the charge stays there.
- \item Move the four settings above into \texttt{install.sh}, run through \texttt{su} when the phone is rooted, then restore the setup: \texttt{./install.sh}, and \name{Termux:Boot} opened once.
-\item Run \texttt{proot-distro install debian}, then \texttt{proot-distro login debian}, which opens a Debian shell with \texttt{apt}.
+\item Move the five partition images from \name{AlfMAC4} onto the 2 TB drive.
+\item Add the \name{ACC} module to \name{Magisk} with a charge limit of 80\% and a low charging current. Leave the phone plugged in for a day and check that the charge stays there.
+ \item Move the four settings above into \texttt{install.sh}, run through \texttt{su} now that the phone is rooted, so a fresh install needs no Mac.
+\item Run \texttt{proot-distro install debian}, then \texttt{proot-distro login debian}, which opens a Debian shell with \texttt{apt}, and time the same work under a real \name{chroot}, which root now allows.
 \end{enumerate}
 
 \section*{What it can run}
 
-The first service is a web server on the tailnet, for a landing page or an API. \name{Home Assistant}, a home-automation hub, can switch the Wi-Fi plugs over the LAN. \name{Pi-hole} or \name{AdGuard Home} answers the network's DNS lookups and blocks the ones that go to ad servers, for every device at once. \name{AlfBOT} can run here too, so it answers even when both Macs sleep.  And the phone can play music through the Google speaker.
+The phone already runs a homepage, the radio, \name{Cucina}, and an SSH tunnel, each started at boot by \name{Termux:Boot}. The homepage, on port 8000, holds a card for each service, with its link on the tailnet and, where there is one, its public link. The radio of my radio lesson plays on port 8080, and \name{Cucina}, my recipes, is on port 8082. On the tailnet the homepage also links to a status page, which the phone builds each time it is opened. The page lists every service with its port and whether it answers, then the battery, the load, the memory, the storage, the uptime, and the Wi-Fi and \name{Tailscale} addresses. The SSH tunnel keeps \name{AlfBOT}'s port on \name{linserv1} reachable at port 8765 on the phone.
+
+ A second \name{Tailscale}, \name{droid-serve}, built inside \name{Termux} and run without root, puts three of them on the internet through \name{Tailscale Funnel}: the homepage at its plain address, the radio on port 8443, and \name{Cucina} on port 10000. Each answers only a visitor who brings the radio's key, once, in the address, after which a cookie carries it. The homepage's public links carry the key too, because an iPhone's home-screen shortcut keeps its own cookies, apart from Safari's.
+
+ \name{Home Assistant}, a home-automation hub, can switch the Wi-Fi plugs over the LAN. \name{Pi-hole} or \name{AdGuard Home} answers the network's DNS lookups and blocks the ones that go to ad servers, for every device at once. \name{AlfBOT} can run here too, so it answers even when both Macs sleep.  And the phone can play music through the Google speaker.
 
  With an SSD on the USB-C port, \name{Nextcloud} or a plain file share turns the phone into a NAS (Network-Attached Storage), a file server for my machines. The port is USB 2.0, which moves at most about 40 MB/s, so a portable SSD and a portable hard drive, which manages about 100 MB/s on its own, both run at the port's speed. The SSD wins on power: a hard drive spins a motor, and as it spins up it can draw more current than the phone's port supplies, while an SSD draws little and has no moving parts. Android drives either one the same way, because both present themselves as a USB storage device, a plain disk. A 1 TB SSD, such as the Samsung \name{T7}, holds my 14 GB \texttt{\textasciitilde/NYU} folder many times over.
 
