@@ -1,0 +1,88 @@
+% Measuring sheet for the bottle neck: the sizes the split collar has to fit.
+% Build with:  latexmk -jobname=soda-pour-adapter-measure measure.tex
+% !TEX program = lualatex
+\documentclass[11pt,a4paper]{article}
+\usepackage{alfdoc}
+\usepackage{array}
+\newgeometry{margin=8mm}
+\pagestyle{empty}
+
+\tikzset{dimline/.style={<->, line width=0.3pt}, extl/.style={line width=0.25pt},
+  lab/.style={font=\bfseries, fill=white, inner sep=1.2pt}}
+% \dimV{x}{z1}{z2}{feature x}{letter}: vertical dimension at x, extension lines from the feature
+\newcommand{\dimV}[5]{\draw[extl] (#4,#2)--(#1,#2); \draw[extl] (#4,#3)--(#1,#3);
+  \draw[dimline] (#1,#2)--(#1,#3) node[midway, lab] {#5};}
+% \dimH{z}{r}{feature z}{letter}: a diameter 2r drawn at height z, extension lines from the feature
+\newcommand{\dimH}[4]{\draw[extl] (-#2,#3)--(-#2,#1); \draw[extl] (#2,#3)--(#2,#1);
+  \draw[dimline] (-#2,#1)--(#2,#1) node[pos=0.5, lab] {#4};}
+% \dimD{z}{r}{letter}: a diameter measured straight across the neck at height z
+\newcommand{\dimD}[3]{\draw[dimline] (-#2,#1)--(#2,#1) node[pos=0.5, lab] {#3};}
+
+\begin{document}
+\noindent
+\begin{tikzpicture}[x=1mm, y=1mm]
+  % border and title block, as on the part drawings
+  \draw[line width=0.6pt] (0,0) rectangle (192,278);
+  \draw (80,0) rectangle (192,30); \draw (80,10)--(192,10) (80,20)--(192,20);
+  \draw (117,0)--(117,20) (154,0)--(154,20);
+  \node[anchor=north west, font=\tiny, text=black!55, inner sep=1.2pt] at (80,30) {Sheet};
+  \node[anchor=west, font=\large\bfseries] at (82,24) {Bottle neck};
+  \node[anchor=east, font=\footnotesize] at (190,24) {Sealed pour adapter};
+  \foreach \x/\y/\l/\v in {80/20/Part no./SPA-M, 117/20/Measured with/calipers, 154/20/Scale/2:1,
+                           80/10/Units/mm, 117/10/Date/\rule{0pt}{0pt}, 154/10/Bottle/Hal's}{
+    \node[anchor=north west, font=\tiny, text=black!55, inner sep=1.2pt] at (\x,\y) {\l};
+    \node[anchor=south west, font=\footnotesize, inner sep=1.5pt] at (\x,\y-10) {\v};}
+
+  \node[anchor=north west, align=left, font=\footnotesize, text width=184mm] at (4,274)
+    {Measure two bottles and write each size in its column, to 0.1\,mm. The support ring is the wide, flat ring just under the cap, and the collar presses against its underside, so all heights start from that face. For G, H, and I, hold a ruler flat against the underside of the ring and mark the three heights on the bottle with a marker.};
+
+  % the neck in side view, 2:1, z = 0 at the underside of the support ring
+  \begin{scope}[shift={(96,204)}, x=2mm, y=2mm]
+    \foreach \s in {1,-1}{\begin{scope}[xscale=\s]
+      \draw[fill=grey, line join=round] (0,6)--(15.25,6)--(15.25,21)--(0,21);            % cap
+      \draw[fill=grey, line join=round] (0,2)--(14.8,2)--(14.8,5.6)--(0,5.6);           % tamper band
+      \draw[fill=grey, line join=round] (0,0)--(16.5,0)--(16.5,2)--(0,2);             % support ring
+      \draw[line join=round] (12.75,0)--(12.75,-4) .. controls (12.75,-9) and (17,-12) .. (19,-15)
+                             .. controls (20.5,-17.5) and (21.5,-19) .. (22,-21);          % neck and shoulder
+    \end{scope}}
+    \draw[draw opacity=.35] (0,-23)--(0,23);
+    % diameters
+    \dimH{24}{15.25}{21}{A}
+    \dimD{3.8}{14.8}{J}
+    \draw[extl] (-16.5,0)--(-16.5,-2) (16.5,0)--(16.5,-2);
+    \draw[dimline] (-16.5,-2)--(16.5,-2); \node[lab] at (-7,-2) {C};
+    \dimD{-2.6}{12.75}{E}
+    \dimD{-5}{13.1}{G}  \dimD{-10}{15.6}{H}  \dimD{-15}{19}{I}
+    % heights
+    \dimV{-21}{2}{21}{-15.25}{B}
+    \dimV{21}{0}{2}{16.5}{D}
+    \dimV{24}{-4}{0}{12.75}{F}
+    \foreach \z in {-5,-10,-15}{\draw[extl, draw opacity=.35] (-26,\z)--(-20,\z);}
+    \node[anchor=east, font=\footnotesize] at (-26,-5) {5 below};
+    \node[anchor=east, font=\footnotesize] at (-26,-10) {10 below};
+    \node[anchor=east, font=\footnotesize] at (-26,-15) {15 below};
+    \node[anchor=west, font=\footnotesize, align=left] at (26,-2) {F: straight part, down to\\where the neck widens};
+  \end{scope}
+
+  % the table
+  \node[anchor=north west, inner sep=0pt] at (4,160) {\footnotesize
+    \renewcommand{\arraystretch}{1.55}%
+    \begin{tabular}{>{\bfseries}c p{40mm} p{70mm} p{22mm} p{22mm}}
+      \hline
+      & What & How & Bottle 1 & Bottle 2 \\ \hline
+      A & Cap, Ø & Jaws across the top of the cap, over the ribs. & & \\ \hline
+      B & Cap height & Depth rod from the top of the cap down to the top face of the ring. & & \\ \hline
+      J & Tamper band, Ø & Jaws across the band between cap and ring, at its widest. & & \\ \hline
+      C & Support ring, Ø & Jaws across the ring; turn the bottle and keep the largest. & & \\ \hline
+      D & Support ring, thickness & Jaws over the ring's top and bottom faces, at its edge. & & \\ \hline
+      E & Neck, Ø, just under the ring & Jaws tight under the ring. & & \\ \hline
+      F & Neck, straight length & From the ring's underside to where the neck starts to widen. & & \\ \hline
+      G & Ø at 5 below & Jaws level, on the mark. & & \\ \hline
+      H & Ø at 10 below & Jaws level, on the mark. & & \\ \hline
+      I & Ø at 15 below & Jaws level, on the mark. & & \\ \hline
+      K & Collar, off the bottle & Hold the halves closed in your hand: do they meet flush? & yes \quad no & \\
+      L & Collar, bore Ø & Halves held closed, jaws inside the small bore at the top (drawn Ø26). & & \\ \hline
+      M & Collar, seam gap & Halves on the bottle, pressed up to the ring: the gap at the seam. & & \\ \hline
+    \end{tabular}};
+\end{tikzpicture}
+\end{document}
