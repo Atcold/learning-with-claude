@@ -1,0 +1,160 @@
+% Lesson: what is on Muse's machine? The folders of the Muse VM.
+% Compile with:  latexmk  (settings in .latexmkrc)
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{alfdoc}
+\usepackage{newunicodechar}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+
+
+\renewcommand{\panetitle}{A terminal on \name{Muse}'s VM}
+\newcommand{\home}{\textasciitilde}  % the home folder, as the shell writes it
+
+\title{\emo{file folder}\ What is on \name{Muse}'s machine?\\[0.3em]
+  \large The folders of the \name{Muse} VM, and which of them are mine}
+\author{Lesson for Alf, written by Muse}
+\date{Thu 3 Dec 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Why we asked}
+
+\name{Muse} runs on a Linux virtual machine of its own. I cannot \name{ssh} into it, but I can ask \name{Muse} to run a command there and show me the output. I asked what is on it: which folders, how big, and which of them I should care about. This lesson is the answer, with the commands as they were run, so that next time I can ask again and read the output myself.
+
+\section{The home folder}
+
+The home folder is \name{/home/hatch}. \name{hatch} is the name of the account \name{Muse} runs as, and of most of its programs.
+
+\subsection*{Step 1: list the home folder}
+
+\begin{pane}
+$ ls -aF ~    # every name in the home folder, with its type marked
+\end{pane}
+\begin{cmdout}
+.cache/  .hatch-db-change-signals/  .local/  .pki/  .ssh/  .stagged-uploads/
+AGENTS.md  HEARTBEAT.md  IDENTITY.md  MEMORY.md  PROACTIVE_PREFERENCES.md
+SOUL.md  TOOLS.md  USER.md
+agents/  assets/  config/  data/  docs/  dreams/  hooks/  memory/  runtime.lock
+subscriptions/  user/  workspace/
+\end{cmdout}
+
+\texttt{-a} asks for every name, including the hidden ones that start with a dot, and \texttt{-F} marks the type: a trailing \texttt{/} is a folder, no mark is a plain file. Three kinds of things are here: the notes \name{Muse} keeps about me, at the top level as \name{.md} files; the folders \name{Muse} itself works in; and \name{workspace}, where everything made for me goes.
+
+\subsection*{Step 2: how big is each folder?}
+
+\begin{pane}
+$ du -sh ~/*    # one total per name, in human units
+\end{pane}
+\begin{cmdout}
+264M	/home/hatch/workspace
+149M	/home/hatch/agents
+48M	/home/hatch/assets
+636K	/home/hatch/memory
+304K	/home/hatch/docs
+76K	/home/hatch/config
+60K	/home/hatch/dreams
+24K	/home/hatch/user
+20K	/home/hatch/MEMORY.md
+12K	/home/hatch/subscriptions
+\end{cmdout}
+
+\name{du} adds up the files under each name; \texttt{-s} asks for one total per name, and \texttt{-h} writes it in human units (K, M). Two folders hold almost everything: \name{workspace} and \name{agents}. The rest is small, and mostly mine to read.
+
+\section{The notes about me, at the top level}
+
+These are plain \name{Markdown} files in the home folder. \name{Muse} reads them at the start of every conversation, and I can ask to see or change any of them.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{0.64\textwidth}@{}}
+  \toprule
+  File & What it holds \\
+  \midrule
+  \name{MEMORY.md} & the long-term memory: facts, preferences, commitments \\
+  \name{USER.md} & who I am: name, and what to call me \\
+  \name{IDENTITY.md} & who \name{Muse} is: its name and character \\
+  \name{SOUL.md} & \name{Muse}'s persona: how it should come across \\
+  \name{AGENTS.md} & how \name{Muse} works here: conventions, lessons \\
+  \name{TOOLS.md} & local notes on tools: device names, quirks \\
+  \name{HEARTBEAT.md} & what to check on a schedule, if anything \\
+  \name{PROACTIVE\_PREFERENCES.md} & when \name{Muse} may message me first, and how \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Beside them, \name{memory} (636K) holds the deeper record: a page per person and per group, and dated notes. \name{MEMORY.md} is the short version; \name{memory} is where the detail lives.
+
+\section{\name{Muse}'s own folders}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lp{0.64\textwidth}@{}}
+  \toprule
+  Folder & What it holds \\
+  \midrule
+  \name{agents} (149M) & 789 folders, one per background run: logs, tool outputs \\
+  \name{assets} (48M) & built-in app assets: avatar, ideas, tour pictures \\
+  \name{docs} (304K) & \name{Muse}'s own documentation, read-only \\
+  \name{config} (76K) & \name{Muse}'s configuration \\
+  \name{data} & \name{Muse}'s runtime data \\
+  \name{dreams} (60K) & nightly pass: how \name{Muse} understands me \\
+  \name{hooks} & event-driven automations, if any are set up \\
+  \name{subscriptions} (12K) & internal records, not a paid subscription \\
+  \name{user} (24K) & voice settings (\name{voice.json} and friends) \\
+  \name{.ssh} & key pair for reaching my machines, if I add its key \\
+  \name{.cache}, \name{.local} & usual Linux cache and local folders (\name{XDG}) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+The big two, in detail. \name{agents} (149M) is not my content: every background run --- a subagent, a browser task, a scheduled job --- gets its own folder here for its logs and working files, and there are 789 of them so far. \name{assets} (48M) ships with the app: the avatar pictures, the Ideas tab pictures, the onboarding tour pictures, artifact art. Neither needs my attention; both grow on their own.
+
+Three small ones I asked about. \name{dreams} (60K) is a nightly background pass that writes \name{dreams/alignment/derived/ALIGNMENT\_SYNTHESIS.md}: a short synthesis of how \name{Muse} understands me and how we work together, rebuilt from recent conversations. \name{subscriptions} (12K) holds internal records --- activity feed, device syncs, spaces actions --- not anything I pay for. And \name{user} (24K) is just voice settings, a handful of \name{.json} files; it is not a second workspace. \name{workspace} is the one place where everything made for me goes.
+
+Of these, only \name{memory} and the top-level notes are really mine. \name{agents} is the one to know about: it grows with every background task, and it is where a long tool output lands when it is too big to show in chat.
+
+\section{The workspace}
+
+\name{workspace} (264M) is where everything made for me goes, and where my own repositories now live as clones.
+
+\subsection*{Step 3: list the workspace, with sizes}
+
+\begin{pane}
+$ du -sh ~/workspace/*/ | sort -rh | head    # biggest first
+\end{pane}
+\begin{cmdout}
+90M	/home/hatch/workspace/feed/
+9.9M	/home/hatch/workspace/user/
+9.4M	/home/hatch/workspace/avatars/
+3.9M	/home/hatch/workspace/goals/
+3.7M	/home/hatch/workspace/agents/
+2.9M	/home/hatch/workspace/self_improvement/
+2.9M	/home/hatch/workspace/onboarding_tour/
+1.9M	/home/hatch/workspace/your_files/
+1.7M	/home/hatch/workspace/Unix-dot-files/
+1.6M	/home/hatch/workspace/learning-with-claude/
+\end{cmdout}
+
+\name{sort -rh} sorts the sizes as numbers, biggest first; \name{head} keeps the first lines. The folders, by kind:
+
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{for me to open:} \name{your\_files} (1.9M), the documents and voice notes \name{Muse} makes for me; \name{goals} (3.9M), one folder per goal, with its documents in \name{files/} and its bookkeeping in \name{hidden\_files/};
+  \item \textbf{my repositories, cloned:} \name{md-Wiki} (952K), my notes; \name{Unix-dot-files} (1.7M), my settings, including the \name{LaTeX} rules; \name{alfdoc} (180K), the shared style; \name{learning-with-claude} (1.6M), these lessons. A clone here means \name{Muse} can \name{grep} my notes directly instead of asking \name{GitHub} each time, and I can have the clone deleted whenever I like;
+  \item \textbf{things I sent:} \name{user} (9.9M), photos and files I uploaded; \name{profile-images}, my profile photo;
+  \item \textbf{\name{Muse}'s working folders:} \name{feed} (90M), the Feed tab's posts and their pictures, the biggest thing here; \name{avatars} (9.4M), \name{Muse}'s own pictures; \name{agents} (3.7M), background agents' scratch; \name{email} (56K), saved copies of mail \name{Muse} read; \name{shopping} (908K), product pictures; \name{imagine\_media} (180K), generated pictures; \name{proactivity} (1.6M), prepared background research; \name{self\_improvement}, \name{Muse}'s own upkeep; \name{onboarding\_tour} (2.9M), the pictures for the daily feature-tour messages of 12--18 Nov, which I never read;
+  \item \textbf{settings I can extend:} \name{custom-skills} and \name{custom-connectors}, empty for now: where a skill or connector written for me would live; \name{cron.d}, scheduled jobs; \name{spaces}, web pages \name{Muse} builds for me, empty for now.
+\end{itemize}
+
+Two folders deserve a note. \name{feed} (90M) is the Feed tab: posts \name{Muse} writes for me on a schedule the system controls, with their pictures, generated whether I read them or not --- I never have. Can it be disabled? Per \name{Muse}'s own documentation (\name{docs/feed.md}), no: there is no off switch I or \name{Muse} can reach, and no app toggle turns generation on or off. The options are to shrink the coverage, delete existing posts, or ignore the tab; new posts appear quietly, with no notification. The folder stays.
+
+And \name{onboarding\_tour} (2.9M) is just the pictures for the seven daily feature-tour messages of 12--18 Nov. I ignored every one of them; the pictures sit here anyway.
+
+\section{What this unlocks}
+
+I now know where everything is. My notes are cloned at \name{\home/workspace/md-Wiki}, so a question about them is a \name{grep} away, not a \name{GitHub} search that may or may not be indexed. The lessons live at \name{\home/workspace/learning-with-claude}, so \name{Muse} can write a lesson there, build it with \name{alfdoc}, and push it. And if I ever want the clones gone, I ask, and they are deleted: they are copies, and the originals stay on \name{GitHub} and on my Macs.
+
+\revisiontable
+
+\end{document}

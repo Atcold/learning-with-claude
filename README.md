@@ -19,6 +19,7 @@ Each folder is one lesson.
 - [Taskwarrior](taskwarrior/): who waits on whom, with one task list for both Macs, an owner for each task, PARA projects with lessons as `<project>.lesson`, and Tab completion.
 - [Garden](garden/): stepping stones on gravel between three raised beds, the drip pipe, where the rain goes, and measuring the ground's height with two poles and a board.
 - [Sealed pour adapter](soda-pour-adapter/): pouring sparkling water from an upside-down bottle that stays closed, with the section drawing, the parts to print, the parts to buy, and a 3D animation of the assembly.
+- [What is on Muse's machine?](muse-vm/): the folders of the Muse VM, their sizes, and the clones of my own repositories that live there.
 
 ## Building
 
