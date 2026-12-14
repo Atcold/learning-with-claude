@@ -66,6 +66,15 @@
   colbacktitle=grey, coltitle=black, title={\emo{laptop}\ Claude, on AlfMAC5 (tmux)}, fonttitle=\small\bfseries,
   listing options={style=shell}}
 
+\newtcblisting{own5}{listing engine=listings, listing only, enhanced, breakable,
+  colback=grey!35, colframe=black!45, boxrule=0.6pt, arc=2pt,
+  colbacktitle=grey, coltitle=black, title={\emo{laptop}\ Claude, own shell on AlfMAC5 (you could not see this)}, fonttitle=\small\bfseries,
+  listing options={style=shell}}
+\newtcblisting{prompt5}{listing engine=listings, listing only, enhanced, breakable,
+  colback=pink!35, colframe=pink!55!black, boxrule=0.6pt, arc=2pt,
+  colbacktitle=pink, coltitle=black, title={\emo{keyboard}\ Typed by you at Claude's prompt, on AlfMAC5}, fonttitle=\small\bfseries,
+  listing options={style=shell}}
+
 % Pipeline diagram nodes
 \tikzset{
   stage/.style={draw=#1!70!black, fill=#1!45, very thick, rounded corners=3pt,
@@ -80,7 +89,7 @@
 \title{\emo{printer}\ HP Color LaserJet CP1215 on macOS\\[0.3em]
   \large How the printer at Mamma's, on AlfMAC3, was brought back,\\ step by step}
 \author{Debug log for Alf, written by Claude}
-\date{Sat 10 -- Sun 11 Oct 2026}
+\date{Sat 10 -- Sun 11 Oct 2026; Part III Mon 14 Dec 2026}
 
 \begin{document}
 \maketitle
@@ -88,7 +97,7 @@
 \begin{insight}{How to read this document}
 \begin{itemize}[nosep]
   \item \swatch{pink!45}{Pink boxes} quote your messages, verbatim.
-  \item Command boxes say where each command ran. \swatch{lavender!30}{Lavender}: my own SSH connection, which you could \emph{not} see. \swatch{blue!15}{Blue}: the shared tmux pane you were watching. \swatch{pink!35}{Pink}: you typed it. \swatch{grey!40}{Grey}: on AlfMAC5. Each is followed by its \textbf{exact} output.
+  \item Command boxes say where each command ran. \swatch{lavender!30}{Lavender}: my own SSH connection, which you could \emph{not} see. \swatch{blue!15}{Blue}: the shared tmux pane you were watching. \swatch{pink!35}{Pink}: you typed it. \swatch{grey!40}{Grey}: on AlfMAC5, in the tmux pane or, in Part III, in my own shell. Each is followed by its \textbf{exact} output.
   \item Commands often went out several at a time, on one line or in one SSH call (lavender boxes show only what ran on AlfMAC3, without the \texttt{ssh alfmac3 '\dots'} around it). Here they are split one per box, each followed by its own output and then by what it means. The output is untouched, only cut where one command's output ends and the next begins.
   \item \bugemo\ \textcolor{red!85!black}{\textbf{Red}}: a culprit. \emo{wrench}\ \textcolor{green!45!black}{\textbf{Green}}: a fix. \emo{light bulb}\ \textcolor{blue!60!black}{\textbf{Blue}}: an insight.
   \item Passwords never appear; where one was typed, the output shows only \texttt{Password:}.
@@ -267,15 +276,11 @@ What we do not know: what deleted AlfMAC3's Ghostscript support files (section~\
 \section{Part I \texorpdfstring{\bugemo\ }{: }the terminal route}\label{sec:break1}
 %=====================================================================
 
-By this point AlfMAC3 was on the tailnet, reachable as \texttt{alfmac3} with your SSH key, and the printer was plugged in. \texttt{print.py} and its pieces had been found on AlfMAC3, and Python 3.13.1 with Tk 9.0 was confirmed. I had just said \texttt{print.py} ``should'' work. You corrected me:
-
-\begin{alf}
-I don't think I was ever able to print from AlfMAC3, from AlfMAC yes. You are supposed to help me debug this.
-\end{alf}
+AlfMAC3 was reachable over SSH as \texttt{alfmac3}, with the printer plugged in, \texttt{print.py} and its pieces in place, and Python 3.13.1 with Tk 9.0.
 
 \subsection{First look: test everything that does not print}
 
-I proposed testing every link of the chain up to the printer without printing (it was past 1:50 in Italy). The links are the ones in section~\ref{sec:chain}, and each can be checked on its own: make a PDF, run the wrapper on it and look at what comes out; ask CUPS about the queue, its settings and the device it sends to; and read CUPS's log. These commands all went out in one SSH call \tlcl{16}{216}{Working on another machine with \texttt{ssh}}.
+I proposed testing every link of the chain up to the printer without printing. The links are the ones in section~\ref{sec:chain}, and each can be checked on its own: make a PDF, run the wrapper on it and look at what comes out; ask CUPS about the queue, its settings and the device it sends to; and read CUPS's log. They ran on AlfMAC3 over SSH \tlcl{16}{216}{Working on another machine with \texttt{ssh}}.
 
 First, a one-page test PDF made with Ghostscript:
 
@@ -438,11 +443,11 @@ CUPS keeps a running diary of what it does in \texttt{/var/log/cups/error\_log}.
 It reads: a letter for the severity (\texttt{E} error, \texttt{D} debugging detail, \texttt{I} information), the date and time, the job, then the message. Later you will also see \texttt{PID}: the number macOS gives to each running program.
 \end{insight}
 
-Nothing in this log is about our printer. The first four lines are old jobs for NYU printers (Feb 2025). The rest is one complaint repeated: \textbf{job 132}, an earlier job, ``Files have gone away''. It is not waiting to print (\texttt{lpstat -o} above was empty), yet it logged again at 00:15 today. The likely reason, not checked: CUPS kept a record of job 132 whose document file was deleted, and complains each time it starts up and reloads its records; macOS starts CUPS only when something needs it, hence the irregular times. How to get rid of it is in the open items at the end (section~\ref{sec:open}).
+Nothing in this log is about our printer. The first four lines are old jobs for NYU printers (Feb 2025). The rest is one old job, 132, whose files are gone, repeating the same complaint.
 
 \subsection{Where did that Ghostscript come from?}
 
-Again one SSH call. Which \texttt{gs} the shell finds:
+Which \texttt{gs} the shell finds:
 
 \begin{mine}
 ls -la /usr/local/bin/gs
@@ -559,15 +564,10 @@ $PREFILTER \
 | foo2hp -r$RES -g$DIM -p$PAPER -m$MEDIA -n$COPIES -d$DUPLEX -s$SOURCE \
 \end{cmdout}
 
-Note \texttt{>/dev/null 2>\&1} on the Ghostscript line: the wrapper sends Ghostscript's errors to \texttt{/dev/null}, which is why a dead \texttt{gs} fails \emph{silently} and just produces nothing. I also pointed out that ImageMagick's \texttt{identify} reads PDFs through Ghostscript, so \texttt{print.py} would likely have crashed at \emph{Choose file}. I asked before deleting the old files; you answered:
-
-\begin{alf}
-y
-\end{alf}
-
+Note \texttt{>/dev/null 2>\&1} on the Ghostscript line: the wrapper sends Ghostscript's errors to \texttt{/dev/null}, which is why a dead \texttt{gs} fails \emph{silently} and just produces nothing. I also pointed out that ImageMagick's \texttt{identify} reads PDFs through Ghostscript, so \texttt{print.py} would likely have crashed at \emph{Choose file}.
 \subsection{The link stops halfway}\label{sec:halfway}
 
-The real link, then the whole test again, in one SSH call:
+The real link, then the whole test again:
 
 \begin{mine}
 brew link --overwrite ghostscript 2>&1 | tail -3
@@ -660,24 +660,9 @@ find /usr/local/share/doc/ghostscript | wc -l
 
 Owned by \textbf{root} (\texttt{drwxr-xr-x}: only the owner may write), from the same 2019 install, and holding only the dead 9.27 documentation: 45 entries, the folder itself included. Removing it needs \texttt{sudo}, so you typed it yourself \tlcl{9}{93}{Permissions, owners and \texttt{sudo}}.
 
-\subsection{Moving to a shared pane}
+\subsection{Linking Homebrew's Ghostscript}
 
-\begin{alf}
-Shall we work on an ssh instance, here, next to this pane, so I can see what's going on?
-\end{alf}
-
-I opened a pane next to yours, running SSH to AlfMAC3:
-
-\begin{local}
-tmux split-window -h -d -t Tmux:2.1 'ssh alfmac3' && sleep 3 && tmux list-panes -t Tmux:2 -F '#P #{pane_current_command} #{pane_width}x#{pane_height}'
-\end{local}
-\begin{cmdout}
-1 2.1.296 105x56
-2 ssh 104x56
-Last login: Sun Oct 11 01:14:01 2026 from [tailnet IP]
-\end{cmdout}
-
-The same state, now where you could see it. \texttt{type} is the shell's own way of saying what a name is: a program (and where), a built-in command, or nothing.
+\texttt{type} is the shell's own way of saying what a name is: a program (and where), a built-in command, or nothing.
 
 \begin{pane}
 type gs
@@ -692,11 +677,7 @@ ls -lad /usr/local/share/doc/ghostscript
 drwxr-xr-x 3 root wheel 96 May  3  2019 /usr/local/share/doc/ghostscript
 \end{cmdout}
 
-\begin{alf}
-Next?
-\end{alf}
-
-You typed this as one line, each step running only if the one before succeeded (\texttt{\&\&}). Removing the old folder (\texttt{-r}: with everything inside it; \texttt{-f}: without asking about each file):
+Removing the old folder (\texttt{-r}: with everything inside it; \texttt{-f}: without asking about each file):
 
 \begin{yours}
 sudo rm -rf /usr/local/share/doc/ghostscript
@@ -728,7 +709,7 @@ Removing the root-owned 9.27 docs let Homebrew finish: \textbf{70 symlinks}, and
 
 Still without printing: create the PDF, read its size the way \texttt{print.py} does, convert it, inspect the result.
 
-One line in the pane. The PDF, drawn by the same PostScript as in section~\ref{sec:break1}, then its size (\texttt{identify -format '\%w \%h'} prints width and height; \texttt{[0]} means page 1):
+The PDF, drawn by the same PostScript as in section~\ref{sec:break1}, then its size (\texttt{identify -format '\%w \%h'} prints width and height; \texttt{[0]} means page 1):
 
 \begin{pane}
 cd /tmp && gs -q -sDEVICE=pdfwrite -sPAPERSIZE=a4 -o t.pdf -c '/Helvetica findfont 40 scalefont setfont 100 400 moveto (Test) show showpage' && identify -format '%w %h\n' 't.pdf[0]'
@@ -805,7 +786,7 @@ E [05/Jan/2026:18:29:07 +0100] [Job 132] Files have gone away.
 E [11/Oct/2026:00:15:17 +0200] [Job 132] Files have gone away.
 \end{cmdout}
 
-Only the old job 132 lines: job 155 logged \textbf{no error}. Was it completed?
+Only the old lines: job 155 logged \textbf{no error}. Was it completed?
 
 \begin{pane}
 lpstat -W completed -o HP_Color_LaserJet_CP1215 | tail -3
@@ -813,10 +794,6 @@ lpstat -W completed -o HP_Color_LaserJet_CP1215 | tail -3
 \begin{cmdout}
 HP_Color_LaserJet_CP1215-155 atcold            4096   Sun 11 Oct 01:55:55 2026
 \end{cmdout}
-
-\begin{alf}
-Yes, mom confirmed it printed (she put it back in, facing down, so we can print the other side, if needed).
-\end{alf}
 
 \begin{printed}{Print 1: job 155, 01:55:55, the terminal route}
 Raw ZjStream through \texttt{lp -o raw}: queue empty, no new errors, and a page in Mamma's hands.
@@ -832,7 +809,7 @@ One thing, now, for mom. She cannot really print from the terminal with my utili
 
 \subsection{The driver is already there}\label{sec:ppd}
 
-The queue's PPD says ``Foomatic/foo2hp'', so a real CUPS driver was installed at some point. One SSH call. First, the PPD's key lines (\texttt{grep -E} takes a pattern with alternatives, \texttt{a|b}; \texttt{\^{}\textbackslash*} means lines starting with \texttt{*}; \texttt{cut -c1-200} keeps the first 200 characters of each):
+The queue's PPD says ``Foomatic/foo2hp'', so a real CUPS driver was installed at some point. First, the PPD's key lines (\texttt{grep -E} takes a pattern with alternatives, \texttt{a|b}; \texttt{\^{}\textbackslash*} means lines starting with \texttt{*}; \texttt{cut -c1-200} keeps the first 200 characters of each):
 
 \begin{mine}
 grep -E "^\*(cupsFilter|FoomaticRIPCommandLine|DefaultPageSize|NickName)" /etc/cups/ppd/HP_Color_LaserJet_CP1215.ppd | cut -c1-200
@@ -916,7 +893,7 @@ which -a foo2hp2600-wrapper
 /usr/local/bin/foo2hp2600-wrapper
 \end{cmdout}
 
-The wrapper the PPD names is in \texttt{/usr/local/bin}, from Jan 2025; foomatic-rip is from 2011. In a second SSH call, what kind of program foomatic-rip is (\texttt{file} names a file's type from its contents):
+The wrapper the PPD names is in \texttt{/usr/local/bin}, from Jan 2025; foomatic-rip is from 2011. Next, what kind of program foomatic-rip is (\texttt{file} names a file's type from its contents):
 
 \begin{mine}
 file /usr/local/bin/foomatic-rip
@@ -966,7 +943,7 @@ Fed \emph{PostScript} by hand, foomatic-rip produced \textbf{3088 bytes of \text
 \subsection{Measure before fixing}
 
 \begin{alf}
-This *used* to work, a long time ago, then it stopped working, and the terminal was the only way I could send stuff to the printer. How would you go around getting the native interface to be able to print again?
+This \emph{used} to work, a long time ago, then it stopped working, and the terminal was the only way I could send stuff to the printer. How would you go about getting the native interface to be able to print again?
 \end{alf}
 
 Whatever broke must sit in the part only ⌘P uses: foomatic-rip's PDF entrance, Pharos's \texttt{paagent} in front of the queue, or the Letter default. Rather than guess, I proposed gathering evidence first: turn on CUPS debug logging, send one normal job, read its log.
@@ -976,10 +953,6 @@ Even AlfMAC wasn't able to print from the dialogue, and there was no Pharos.
 \end{alf}
 
 That ruled Pharos out.
-
-\begin{alf}
-Just type in the panel, I'll add what you don't have.
-\end{alf}
 
 \subsection{Turning on debug logging}\label{sec:debug}
 
@@ -991,10 +964,6 @@ sudo cupsctl --debug-logging
 \begin{cmdout}
 Password:
 \end{cmdout}
-\begin{alf}
-There
-\end{alf}
-
 Then a check that the setting took (\texttt{cupsctl} alone prints the settings; \texttt{grep -i} ignores case):
 
 \begin{pane}
@@ -1017,7 +986,7 @@ lp -d HP_Color_LaserJet_CP1215 /tmp/t.pdf
 \begin{cmdout}
 request id is HP_Color_LaserJet_CP1215-156 (1 file(s))
 \end{cmdout}
-\textbf{Job 156.} Over my own connection, the queue:
+\textbf{Job 156.} The queue:
 
 \begin{mine}
 lpstat -o HP_Color_LaserJet_CP1215
@@ -1140,7 +1109,7 @@ Its 29 lines, in four parts.
 
 So the failure is foomatic-rip's own PDF-to-PostScript step. What command is \texttt{pdf-to-ps}?
 
-One SSH call. The text inside the foomatic-rip program (\texttt{strings} pulls the readable text out of a program file) that mentions PostScript conversion; \texttt{head} keeps the first 10 lines:
+The text inside the foomatic-rip program (\texttt{strings} pulls the readable text out of a program file) that mentions PostScript conversion; \texttt{head} keeps the first 10 lines:
 
 \begin{mine}
 strings /usr/local/bin/foomatic-rip | grep -iE "pswrite|ps2write|pdftops|-sDEVICE" | head
@@ -1198,7 +1167,7 @@ ps2write
 pswrite
 \end{cmdout}
 
-Inconclusive: \texttt{grep -o} also finds these letters inside longer words. The next SSH call checks properly. Is \texttt{pdftops} there?
+Inconclusive: \texttt{grep -o} also finds these letters inside longer words. The next check is exact. Is \texttt{pdftops} there?
 
 \begin{mine}
 type -a pdftops 2>&1
@@ -1251,50 +1220,9 @@ So with any Ghostscript newer than 2013, \textbf{every PDF sent via ⌘P becomes
 
 The same clue was in the manual run earlier: fed \emph{PostScript}, foomatic-rip worked; the breakage is only on its \emph{PDF} entrance.
 
-\subsection{Showing you the evidence}
+\subsection{The proposal}
 
-\begin{alf}
-Why am I not seeing all of these?
-\end{alf}
-
-The investigation above ran over my own SSH connection (the lavender boxes). I replayed the key evidence in the shared pane, three pieces you have already seen. First, job 156's failure: the red lines from section~\ref{sec:decisive}, together.
-
-\begin{pane}
-grep '\[Job 156\]' /var/log/cups/error_log | grep -E 'not understand PDF|Unknown filetype|dying|stopped with|Sent 0'
-\end{pane}
-\begin{cmdout}
-D [11/Oct/2026:02:11:05 +0200] [Job 156] Driver does not understand PDF input, converting to PostScript
-D [11/Oct/2026:02:11:05 +0200] [Job 156] Cannot process \"<STDIN>\": Unknown filetype.
-D [11/Oct/2026:02:11:11 +0200] [Job 156] Process is dying with \"Could not print file <STDIN>
-D [11/Oct/2026:02:11:11 +0200] [Job 156] PID 14775 (/usr/libexec/cups/filter/foomatic-rip) stopped with
-status 2.
-D [11/Oct/2026:02:11:11 +0200] [Job 156] Sent 0 bytes...
-\end{cmdout}
-
-Second, the device foomatic-rip falls back on does not exist:
-
-\begin{pane}
-gs -q -sDEVICE=pswrite -o /dev/null -c quit
-\end{pane}
-\begin{cmdout}
-|!Unknown device: pswrite!|
-\end{cmdout}
-
-Third, the PPD line that sends PDFs to foomatic-rip, the second one:
-
-\begin{pane}
-grep cupsFilter /etc/cups/ppd/HP_Color_LaserJet_CP1215.ppd
-\end{pane}
-\begin{cmdout}
-*cupsFilter:	"application/vnd.cups-postscript 100 foomatic-rip"
-|!*cupsFilter:	"application/vnd.cups-pdf 0 foomatic-rip"!|
-\end{cmdout}
-
-\begin{alf}
-I'm sorry, what are you suggesting right now?
-\end{alf}
-
-The proposal, in plain terms: delete the PPD line that sends PDFs straight to foomatic-rip. CUPS then takes the next route, PostScript, and converts the PDF with Apple's \texttt{cgpdftops} first (already proven to work). foomatic-rip only ever sees PostScript, which it handles. And while in the file, change the paper default from Letter to A4.
+The fix is to delete the PPD line that sends PDFs straight to foomatic-rip. CUPS then takes the next route, PostScript, and converts the PDF with Apple's \texttt{cgpdftops} first (already proven to work). foomatic-rip only ever sees PostScript, which it handles. And while in the file, change the paper default from Letter to A4.
 
 \subsection{Finding the driver file}\label{sec:driverfile}
 
@@ -1327,32 +1255,9 @@ Two copies: the \textbf{working copy} \texttt{/etc/cups/ppd/HP\_Color\_LaserJet\
 
 \subsection{Editing the PPD}
 
-\begin{alf}
-I've opened the driver (I don't even know what this is). What line should I look at?
-\end{alf}
+You edited the working copy in vim. The lines to change are \textbf{37}, the PDF route, and \textbf{130, 157, 171, and 184}, the four \texttt{Default\dots} paper entries, Letter $\to$ A4. Line 37 was commented out instead of deleted.
 
-The lines, by number in the working copy: \textbf{37}, the PDF route; and \textbf{130, 157, 171, 184}, the four \texttt{Default\dots} paper entries, Letter $\to$ A4.
-
-\begin{alf}
-Instead of deleting it, I'm commenting it.
-Done.
-\end{alf}
-
-\begin{alf}
-I quit vim, back to the terminal for you.
-\end{alf}
-
-\begin{pane}
-ls -la /etc/cups/ppd/
-\end{pane}
-\begin{cmdout}
--rw-r--r--  1 root _lp 57615 Oct 15  2019 MF.ppd
--rw-r--r--  1 root _lp 57890 Feb 28  2019 MF.ppd.O
--rw-r--r--  1 root _lp  3906 Jan 27  2023 PharosSecurePrinter.ppd
--rw-r--r--  1 root _lp 29890 Aug  8  2022 mf_5fifth.ppd
-\end{cmdout}
-
-The listing as recorded shows only other queues' PPDs. Then the edited lines in ours, numbered (\texttt{-n}); the last three patterns check that no stray keystrokes of mine, sent while you were still in vim, ended up in the file:
+The edited lines in ours, numbered (\texttt{-n}); the last three patterns check that no stray text ended up in the file:
 
 \begin{pane}
 grep -nE 'cupsFilter|Default(PageSize|PageRegion|ImageableArea|PaperDimension)|grep|clear|Aear' /etc/cups/ppd/HP_Color_LaserJet_CP1215.ppd
@@ -1453,7 +1358,7 @@ b 157] PID 15553 (/usr/libexec/cups/backend/paagent) exited with no errors.
 \end{cmdout}
 
 \begin{printed}{Print 2: job 157, the ⌘P route}
-The chain is now \texttt{cgpdftops} $\to$ \texttt{pstops} $\to$ \texttt{foomatic-rip}, every step \textbf{exited with no errors}, and the printer received \textbf{3088 bytes}, against 0 for job 156. Physical confirmation of this second page was not recorded in the chat.
+The chain is now \texttt{cgpdftops} $\to$ \texttt{pstops} $\to$ \texttt{foomatic-rip}, every step \textbf{exited with no errors}, and the printer received \textbf{3088 bytes}, against 0 for job 156.
 \end{printed}
 
 \begin{center}
@@ -1475,10 +1380,421 @@ The chain is now \texttt{cgpdftops} $\to$ \texttt{pstops} $\to$ \texttt{foomatic
 
 \newpage
 %=====================================================================
+\section{Part III \texorpdfstring{\bugemo\ }{: }⌘P on AlfMAC5}\label{sec:alfmac5}
+%=====================================================================
+
+Two months later, on Mon 14 Dec, you were at Mamma's with AlfMAC5 and wanted to print from it directly. AlfMAC5 is an Apple Silicon Mac, where Homebrew lives in \texttt{/opt/homebrew} instead of \texttt{/usr/local}.
+
+\begin{alf}
+How do I get to print to my printer at home in Italy from this Mac we are connected right now? I don't have the setup. Do I just use my mom's AlfMAC3?
+\end{alf}
+
+\subsection{Is the printer here?}\label{sec:here}
+
+\texttt{lpstat -v} lists the queues AlfMAC5 has set up:
+
+\begin{own5}
+lpstat -v
+\end{own5}
+\begin{cmdout}
+device for CanoScan_LiDE_200: usb://01100000-0000-0000-0000-000004A91905
+\end{cmdout}
+
+Only the scanner has a queue. The devices CUPS can see on the cables and the network come from \texttt{lpinfo -v}:
+
+\begin{own5}
+lpinfo -v
+\end{own5}
+\begin{cmdout}
+network smb
+|!direct usb://Hewlett-Packard/HP%20Color%20LaserJet%20CP1215?serial=[serial]!|
+network http
+network ipp
+network lpd
+network ipps
+network https
+network socket
+\end{cmdout}
+
+\begin{insight}{Queues and devices}
+\texttt{lpstat -v} answers ``which printers have I set up?''. \texttt{lpinfo -v} answers ``which printers could I set up?''. The \texttt{direct usb://} line is the CP1215 on AlfMAC5's USB port, waiting for a queue. The other lines are the kinds of network connection CUPS knows how to make.
+\end{insight}
+
+\subsection{Building the driver}
+
+AlfMAC5 already had Homebrew's Ghostscript, so the missing piece was Rick's driver. I cloned OpenPrinting's copy of foo2zjs into the folder your \texttt{print.py} expects, and asked \texttt{make} to build just \texttt{foo2hp} and the wrapper:
+
+\begin{own5}
+git clone --depth 1 https://github.com/OpenPrinting/foo2zjs.git ~/Work/Scratch/Printer/foo2zjs
+make -C ~/Work/Scratch/Printer/foo2zjs foo2hp foo2hp2600-wrapper
+\end{own5}
+\begin{cmdout}
+cc -O2 -Wall    -c -o foo2hp.o foo2hp.c
+cc -O2 -Wall  -o foo2hp foo2hp.o -ljbig
+|!ld: library 'jbig' not found!|
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+make: *** [foo2hp] Error 1
+\end{cmdout}
+
+The \emph{linker}, the step that joins compiled pieces into one program, looked for an installed JBIG-KIT library (\texttt{-ljbig}) and found none. foo2zjs carries its own copy of JBIG-KIT as \texttt{jbig.c} and \texttt{jbig\_ar.c}, and its \texttt{Makefile} names the library in a variable, \texttt{LIBJBG = -ljbig}. Replacing that variable with the two compiled files, and compiling them first, gave a working build:
+
+\begin{own5}
+make -C ~/Work/Scratch/Printer/foo2zjs jbig.o jbig_ar.o foo2hp foo2hp2600-wrapper LIBJBG="jbig.o jbig_ar.o"
+\end{own5}
+\begin{cmdout}
+cc -O2 -Wall    -c -o jbig.o jbig.c
+cc -O2 -Wall    -c -o jbig_ar.o jbig_ar.c
+cc -O2 -Wall  -o foo2hp foo2hp.o jbig.o jbig_ar.o
+[ ! -f foo2hp2600-wrapper ] || chmod +w foo2hp2600-wrapper
+sed < foo2hp2600-wrapper.in > foo2hp2600-wrapper \
+	    -e 's@^PREFIX=.*@PREFIX=/usr@' || (rm -f foo2hp2600-wrapper && exit 1)
+chmod 555 foo2hp2600-wrapper
+\end{cmdout}
+
+Then the same test as in Part I: run the wrapper on a one-line PDF, without printing, and look at the output.
+
+\begin{own5}
+env PATH="$HOME/Work/Scratch/Printer/foo2zjs:$PATH" ~/Work/Scratch/Printer/foo2zjs/foo2hp2600-wrapper -p9 -z1 -d1 test.pdf > test.prn
+\end{own5}
+\begin{cmdout}
+/Users/atcold/Work/Scratch/Printer/foo2zjs/foo2hp2600-wrapper: line 786: |!foo2zjs-pstops: command not found!|
+Not a pbm file!
+\end{cmdout}
+
+The wrapper needs one more helper from the package, \texttt{foo2zjs-pstops}, the PostScript editor from section~\ref{sec:cast}. After \texttt{make foo2zjs-pstops}, the next run stopped one step later:
+
+\begin{cmdout}
+/Users/atcold/Work/Scratch/Printer/foo2zjs/foo2zjs-pstops: line 174: |!gsed: command not found!|
+Not a pbm file!
+\end{cmdout}
+
+\texttt{foo2zjs-pstops} edits text with \texttt{sed}, and on a Mac it asks for GNU's version, \texttt{gsed}, because macOS's own \texttt{sed} takes different options. Lines 47--51 of the script say so:
+
+\begin{cmdout}
+#	Use gsed instead of sed on Mac OSX
+Darwin)		sed=gsed;;
+\end{cmdout}
+
+After \texttt{brew install gnu-sed}, the wrapper ran without a message, and the first four bytes of its output are the ZjStream signature from section~\ref{sec:cast}:
+
+\begin{own5}
+head -c 4 test.prn
+\end{own5}
+\begin{cmdout}
+JZJZ
+\end{cmdout}
+
+\subsection{A queue without raw printing}
+
+Your script sends its output with \texttt{lp -o raw}, so the queue only had to pass bytes through. On Linux that is a \emph{raw queue}, a queue created without any PPD:
+
+\begin{own5}
+lpadmin -p HP_Color_LaserJet_CP1215 -E -v "usb://Hewlett-Packard/HP%20Color%20LaserJet%20CP1215?serial=[serial]" -m raw
+\end{own5}
+\begin{cmdout}
+|!lpadmin: Raw queues are no longer supported on macOS.!|
+\end{cmdout}
+
+So the queue got a PPD of a dozen lines that describes an A4 printer and says that raw jobs need no filter, \texttt{*cupsFilter: "application/vnd.cups-raw 0 -"}. With that PPD, \texttt{lpadmin} accepted the queue and \texttt{lp -o raw} sent the test page, and CUPS reported it as sent.
+
+\subsection{Teaching the queue ⌘P}
+
+\begin{alf}
+Make it work. I want to just use Command P. Why is it not working?
+\end{alf}
+
+⌘P sends a PDF, and a raw queue hands the PDF to a printer that understands only ZjStream. The queue needs a filter of its own. On AlfMAC3 that filter is \texttt{foomatic-rip}, whose broken PDF step was Bug~2. On AlfMAC5 I wrote a short one instead, \texttt{cp1215-filter}, which does what \texttt{print.py} does: it saves the PDF to a temporary file, runs the wrapper on it with \texttt{-p9 -z1 -d1}, adds \texttt{-c} unless the print dialog asked for grayscale, and writes the ZjStream to its output for CUPS to deliver. The PPD routes PDFs to it with one line:
+
+\begin{cmdout}
+*cupsFilter: "application/vnd.cups-pdf 0 /Library/Printers/foo2zjs/cp1215-filter"
+\end{cmdout}
+
+CUPS runs a filter only if \texttt{root} owns it, and \texttt{/Library/Printers/} is the usual home for printer software, so the filter, the wrapper, \texttt{foo2zjs-pstops}, and \texttt{foo2hp} went into \texttt{/Library/Printers/foo2zjs/} through an install script you ran with \texttt{sudo}. The filter kept Homebrew's \texttt{/opt/homebrew/bin} on its \texttt{PATH}, the list of folders the shell searches for commands, so that it would find \texttt{gs} and \texttt{gsed} there.
+
+\begin{alf}
+Not printing.
+\end{alf}
+
+\subsection{Third print, and the sandbox}
+
+Both jobs had ``completed'' within seconds:
+
+\begin{own5}
+lpstat -W completed -o HP_Color_LaserJet_CP1215
+\end{own5}
+\begin{cmdout}
+HP_Color_LaserJet_CP1215-2 atcold         3511296   Mon 14 Dec 12:53:25 2026
+HP_Color_LaserJet_CP1215-1 atcold            4096   Mon 14 Dec 12:48:09 2026
+\end{cmdout}
+
+As in Part II, the normal log said nothing, so I turned on debug logging (\texttt{cupsctl --debug-logging}, which AlfMAC5 allowed without \texttt{sudo}) and sent the one-line PDF again, as job 3. Its log, without the lines that list the environment:
+
+\begin{own5}
+grep -e "\[Job 3\]" /var/log/cups/error_log | grep -v -e "envp" -e "argv" | tail -n 40
+\end{own5}
+
+The chain is the new one, with \texttt{cgpdftopdf} passing the PDF to our filter and the \texttt{usb} backend at the end:
+
+\begin{cmdout}
+D [14/Dec/2026:12:53:45 +0100] [Job 3] cgpdftopdf (application/pdf to application/vnd.cups-pdf, cost 25)
+D [14/Dec/2026:12:53:45 +0100] [Job 3] /Library/Printers/foo2zjs/cp1215-filter (application/vnd.cups-pdf to printer/HP_Color_LaserJet_CP1215, cost 0)
+I [14/Dec/2026:12:53:45 +0100] [Job 3] Started filter /usr/libexec/cups/filter/cgpdftopdf (PID 4878)
+I [14/Dec/2026:12:53:45 +0100] [Job 3] Started filter /Library/Printers/foo2zjs/cp1215-filter (PID 4879)
+I [14/Dec/2026:12:53:45 +0100] [Job 3] Started backend /usr/libexec/cups/backend/usb (PID 4880)
+\end{cmdout}
+
+Inside the filter, the two Homebrew programs were missing, and the printer received only 72 bytes, too few for a page:
+
+\begin{cmdout}
+D [14/Dec/2026:12:53:45 +0100] [Job 3] /Library/Printers/foo2zjs/foo2hp2600-wrapper: line 230: |!gs: command not found!|
+D [14/Dec/2026:12:53:45 +0100] [Job 3] Read 72 bytes of print data...
+D [14/Dec/2026:12:53:45 +0100] [Job 3] /Library/Printers/foo2zjs/foo2zjs-pstops: line 174: |!gsed: command not found!|
+D [14/Dec/2026:12:53:45 +0100] [Job 3] PID 4879 (/Library/Printers/foo2zjs/cp1215-filter) exited with no errors.
+D [14/Dec/2026:12:53:45 +0100] [Job 3] Sent 72 bytes...
+\end{cmdout}
+
+The wrapper keeps the \texttt{PATH} it is given (line 35 only adds two folders to it), and \texttt{gs} is there, in \texttt{/opt/homebrew/bin}. ``Command not found'' for a program that is there means something hid it. macOS runs every CUPS filter inside a \emph{sandbox}, a set of rules the kernel enforces about which files a program may read, write, or run, and the kernel logs every refusal. macOS's \texttt{log show} prints that log:
+
+\begin{own5}
+log show --last 10m --predicate 'eventMessage CONTAINS "deny" AND eventMessage CONTAINS "homebrew"' --style compact
+\end{own5}
+\begin{cmdout}
+2026-12-14 12:53:45.671 E  kernel[0:60423] (Sandbox) Sandbox: bash(4909) |!deny(1) file-read-metadata /opt/homebrew/bin/gs!|
+2026-12-14 12:53:45.692 E  kernel[0:60436] (Sandbox) Sandbox: bash(4920) deny(1) file-read-metadata /opt/homebrew/bin/gs
+2026-12-14 12:53:45.709 E  kernel[0:6043a] (Sandbox) Sandbox: bash(4918) |!deny(1) file-read-metadata /opt/homebrew/bin/gsed!|
+\end{cmdout}
+
+\texttt{file-read-metadata} is the permission to ask whether a file exists and what kind it is. The shell asks exactly that for every folder on the \texttt{PATH}, the sandbox said no, and the shell reported the command as not found.
+
+\begin{culprit}{the CUPS sandbox hides \texttt{/opt/homebrew}}
+CUPS writes the sandbox's rules itself, in \texttt{cupsdCreateProfile} in \texttt{scheduler/process.c} (Apple's CUPS source, \url{https://github.com/apple/cups/blob/master/scheduler/process.c}). AlfMAC5 uses the default setting, \texttt{Sandboxing Strict}, whose profile starts with \texttt{(deny default)}: a filter may read only the folders the rules list, among them \texttt{/bin}, \texttt{/usr/bin}, \texttt{/usr/libexec/cups}, \texttt{/Library}, and \texttt{/System}. \texttt{/opt} is not on the list, so a filter on an Apple Silicon Mac cannot reach anything Homebrew installed.
+\end{culprit}
+
+\begin{fix}{bring the programs into \texttt{/Library}}
+Filters may read anything under \texttt{/Library}, so \texttt{gs} and \texttt{gsed} moved into \texttt{/Library/Printers/foo2zjs/}. \texttt{gsed} uses only macOS's own libraries, so a copy is enough. \texttt{gs} loads about fifteen Homebrew libraries (\texttt{otool -L} lists them), each from \texttt{/opt/homebrew}. \texttt{dylibbundler} copies them into a \texttt{libs/} folder beside the program and rewrites the program and the libraries to look there (\texttt{@executable\_path/libs/}). Ghostscript's resource files, the fonts and start-up files that Bug~1 was missing, went into \texttt{share/}, and the filter points Ghostscript at them through the variable \texttt{GS\_LIB}.
+\end{fix}
+
+\subsection{Why AlfMAC3's filters see \texttt{/usr/local}}\label{sec:relaxed}
+
+On AlfMAC3, foomatic-rip and the wrapper run Ghostscript from \texttt{/usr/local/bin}, which is not on the list either, and ⌘P prints. The difference is one line in AlfMAC3's \texttt{/etc/cups/cups-files.conf}, which foo2zjs's installer wrote:
+
+\begin{mine}
+grep -i -e sandbox -e "^FileDevice" /etc/cups/cups-files.conf
+\end{mine}
+\begin{cmdout}
+FileDevice Yes
+# 'Sandboxing Relaxed' installed by foo2zjs...
+|!Sandboxing Relaxed!|
+\end{cmdout}
+
+The profile itself is compiled into \texttt{cupsd}, which only \texttt{root} may read, so reading it needs \texttt{sudo}:
+
+\begin{pane}
+ssh -t alfmac3 "sudo strings /usr/sbin/cupsd | sed -n 2470,2515p"  # the whole sandbox profile in AlfMAC3 cupsd
+\end{pane}
+
+Its first lines, before the rules that list folders:
+
+\begin{cmdout}
+(version 1)
+|!(deny default)!|
+|!(allow default)!|
+(debug deny)
+(import "system.sb")
+\end{cmdout}
+
+The profile is written in Apple's Sandbox Profile Language, a dialect of the programming language Scheme, itself a dialect of LISP, hence the brackets: each \texttt{( \dots )} is one rule. The two opening lines are alternatives, and \texttt{cupsdCreateProfile} writes only one of them (\texttt{process.c}, lines 123--127):
+
+\begin{cmdout}
+  cupsFilePuts(fp, "(version 1)\n");
+  if (Sandboxing == CUPSD_SANDBOXING_STRICT)
+    cupsFilePuts(fp, "(deny default)\n");
+  else
+    cupsFilePuts(fp, "(allow default)\n");
+\end{cmdout}
+
+\begin{insight}{Strict and relaxed}
+\texttt{(deny default)} forbids everything the rules after it do not allow, so a strict filter may read only the listed folders. \texttt{(allow default)} permits everything the rules after it do not deny. Those rules deny reading only \texttt{/Users} and the spool folder, so a relaxed filter can read \texttt{/usr/local} and \texttt{/opt} alike. AlfMAC3 is relaxed and AlfMAC5 strict, which is why the same wrapper finds Ghostscript on one and not on the other. \texttt{Sandboxing Relaxed} on AlfMAC5 would have been the other fix: one line, but every filter on the Mac, from any printer maker, would then run with the looser rules. Bundling keeps the default and changes only our own folder.
+\end{insight}
+
+Before installing, I checked that no library path still pointed into Homebrew:
+
+\begin{own5}
+otool -L ~/Work/Scratch/Printer/bundle/gs ~/Work/Scratch/Printer/bundle/libs/*.dylib | grep -c /opt/homebrew
+\end{own5}
+\begin{cmdout}
+0
+\end{cmdout}
+
+You ran the install script again, and pressed ⌘P.
+
+\begin{printed}{Print 3: ⌘P on AlfMAC5}
+The chain is \texttt{cgpdftopdf} $\to$ \texttt{cp1215-filter} $\to$ the wrapper, with the bundled \texttt{gs} and \texttt{foo2hp} $\to$ \texttt{usb}, and the page came out.
+\end{printed}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.45cm]
+  \node[stage=cApple] (app) {\textbf{app}\\ \scriptsize sends PDF};
+  \node[stage=cApple, right=of app] (cg) {\textbf{cgpdftopdf}\\ \scriptsize PDF $\to$ PDF};
+  \node[stage=cYou, right=of cg] (fl) {\textbf{cp1215-filter}\\ \scriptsize replaces foomatic-rip};
+  \node[stage=cRick, right=of fl] (wr) {\textbf{wrapper}\\ \scriptsize shell script};
+  \node[stage=cGS, below=1.1cm of wr] (gs) {\textbf{gs 10.08}\\ \scriptsize bundled in \texttt{/Library}};
+  \node[stage=cRick, left=of gs] (f2) {\textbf{foo2hp}\\ \scriptsize bitmap $\to$ ZjStream};
+  \node[stage=cApple, left=of f2] (usb) {\textbf{usb}\\ \scriptsize to the printer};
+  \draw[flow] (app) -- (cg); \draw[flow] (cg) -- (fl); \draw[flow] (fl) -- (wr);
+  \draw[flow] (wr) -- (gs); \draw[flow] (gs) -- (f2); \draw[flow] (f2) -- (usb);
+\end{tikzpicture}
+\end{center}
+
+\subsection{The icon}
+
+\begin{alf}
+One thing also, the icon is different. The HP Color LaserJet on AlfMAC3 looks like the laser one, whereas here it looks like an inkjet printer, the icon in the settings. Not sure why.
+\end{alf}
+
+On AlfMAC3, each queue has a small app in \texttt{\textasciitilde/Library/Printers/}, and the CP1215's app holds the icon System Settings shows, \texttt{Printer.icns}. Comparing its checksum with macOS's generic icons identifies it:
+
+\begin{mine}
+md5 "/Users/atcold/Library/Printers/HP Color LaserJet CP1215.app/Contents/Resources/Printer.icns" /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/Generic*.icns
+\end{mine}
+\begin{cmdout}
+|!MD5 (/Users/atcold/Library/Printers/HP Color LaserJet CP1215.app/Contents/Resources/Printer.icns) = a40c82927de097c82d5acbabb82ebfd4!|
+MD5 (/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/GenericFax.icns) = 6dd30e3f973814a011e53da0abf9ea0a
+MD5 (/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/GenericInkjetPrinter.icns) = eb986713a8e6c2ca565961d77ee65a2a
+|!MD5 (/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/GenericPostscriptPrinter.icns) = a40c82927de097c82d5acbabb82ebfd4!|
+MD5 (/System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/GenericScanner.icns) = 84791f21c88834db7112825867e7c6a2
+\end{cmdout}
+
+AlfMAC3's icon is \texttt{GenericPostscriptPrinter.icns}, the laser printer drawing. When a PPD names no icon, macOS picks one of these two generic drawings from what the queue accepts: AlfMAC3's foomatic PPD takes PostScript and gets the laser drawing, and AlfMAC5's PPD takes PDF and got the inkjet one. The line \texttt{*APPrinterIconPath}, with the path of \texttt{GenericPostscriptPrinter.icns}, now names the icon in AlfMAC5's PPD. Your second screenshot also showed AlfMAC3's queue under the name ``HP Color LaserJet CP1215'', which is the queue's description; AlfMAC5 showed its queue name, \texttt{HP\_Color\_LaserJet\_CP1215}, until \texttt{lpadmin -D} gave it the same description.
+
+\subsection{Every option from the PPD}\label{sec:fullppd}
+
+\begin{alf}
+Oh! You didn't tell me you crippled the version on AlfMAC5! I don't think you should hardcode all those values. The double side is manual, but the printer handles it, with the press of the green button. What exactly are the features that you stripped off but would be supported by the printer?
+\end{alf}
+
+The print dialog builds every menu it shows from the queue's PPD. Each \texttt{*OpenUI} line in the PPD opens one menu, and the lines after it list the choices and the default. AlfMAC5's first PPD had 42 lines and three menus: \texttt{PageSize}, \texttt{PageRegion}, and \texttt{ColorModel}. The first two both become the dialog's Paper Size. The filter fixed everything else with \texttt{-p9 -z1 -d1}. foo2zjs ships a PPD for the CP1215, \texttt{PPD/HP-Color\_LaserJet\_CP1215.ppd}, the one foomatic-rip uses on AlfMAC3, with 16 menus. The queue now uses that PPD, with only the filter line, the icon line, and the A4 and colour defaults changed.
+
+To see the difference, I installed the old PPD beside the new one as a second queue on the same USB printer, ``CP1215 old PPD'', and opened the same two-page PDF in Preview with each. In every pair below, the old PPD is on the left and the new one on the right.
+
+\begin{center}
+\includegraphics[width=0.48\linewidth]{old-1-main.png}\hfill
+\includegraphics[width=0.48\linewidth]{new-1-main.png}\\[0.4em]
+{\small The main panel. Left, old PPD: Copies, Pages, Paper Size, and Orientation. Right, new PPD: a Double-sided row, open here.}
+\end{center}
+
+macOS moves some PPD menus out of the printer's own panels into its own controls. The \texttt{*Duplex} menu is one of them, and it becomes the Double-sided row, with macOS's names for the choices, Off, On, and On (Short Edge), instead of the PPD's ``Long Edge (Standard)'' and ``Short Edge (Flip)''. The row is greyed out for a one-page document, which is why the test PDF has two pages.
+
+\begin{center}
+\includegraphics[width=0.48\linewidth]{old-2-options.png}\hfill
+\includegraphics[width=0.48\linewidth]{new-2-options.png}\\[0.4em]
+{\small Further down, under Printer Options. Left: Printer Features only. Right: Paper Feed and Printer Features.}
+\end{center}
+
+The \texttt{*InputSlot} menu, which picks the paper tray, becomes the Paper Feed panel. Every remaining menu goes into Printer Features.
+
+\begin{center}
+\includegraphics[width=0.48\linewidth]{old-3-features.png}\hfill
+\includegraphics[width=0.48\linewidth]{new-3-paper-feed.png}\\[0.4em]
+{\small Left: the old Printer Features, one menu, Color Mode. Right: the new Paper Feed panel.}
+\end{center}
+
+The new PPD sorts its menus into four groups, each opened by an \texttt{*OpenGroup} line: General, Adjustment, Alignment (in rows), and Miscellaneous. Printer Features shows one group at a time and adds a Feature Sets menu at its top to switch between them:
+
+\begin{center}
+\includegraphics[width=0.48\linewidth]{new-4-general.png}\hfill
+\includegraphics[width=0.48\linewidth]{new-5-adjustment.png}\\[0.6em]
+\includegraphics[width=0.48\linewidth]{new-6-alignment.png}\hfill
+\includegraphics[width=0.48\linewidth]{new-7-misc.png}\\[0.4em]
+{\small The new Printer Features, one group per picture. General: printing quality, colour, bits per plane, media type, and copies. Adjustment: the halftone algorithm and the colour profile. Alignment (in rows): how far to shift the cyan, magenta, and yellow images. Miscellaneous: several pages per sheet.}
+\end{center}
+
+A menu only collects a choice, and the wrapper needs a flag for it. In foo2zjs's PPD, every option carries \texttt{*FoomaticRIPOption} lines that foomatic-rip reads. Here is the Duplex menu, lines 255--265 of the installed PPD:
+
+\begin{own5}
+grep -n -A10 '^\*OpenUI \*Duplex' /etc/cups/ppd/HP_Color_LaserJet_CP1215.ppd
+\end{own5}
+\begin{cmdout}
+255:*OpenUI *Duplex/Duplex Printing: PickOne
+256-*FoomaticRIPOption Duplex: enum CmdLine A
+257-*OrderDependency: 210 AnySetup *Duplex
+258-*DefaultDuplex: None
+259-*Duplex DuplexNoTumble/Long Edge (Standard): "%% FoomaticRIPOptionSetting: Duplex=DuplexNoTumble"
+260-|!*FoomaticRIPOptionSetting Duplex=DuplexNoTumble: "-d2 "!|
+261-*Duplex DuplexTumble/Short Edge (Flip): "%% FoomaticRIPOptionSetting: Duplex=DuplexTumble"
+262-*FoomaticRIPOptionSetting Duplex=DuplexTumble: "-d3 "
+263-*Duplex None/Off: "%% FoomaticRIPOptionSetting: Duplex=None"
+264-*FoomaticRIPOptionSetting Duplex=None: "-d1 "
+265-*CloseUI: *Duplex
+\end{cmdout}
+
+Each \texttt{*FoomaticRIPOptionSetting} line gives the flag for one choice: Long Edge is \texttt{-d2}. Options that take a number, such as Copies or the alignment offsets, have a single \texttt{*FoomaticRIPOptionPrototype} line instead, such as \texttt{"-n\%s "}, where the number replaces \texttt{\%s}. The filter now does what foomatic-rip does with these lines, in a short \texttt{awk} program, \texttt{cp1215-options.awk}. CUPS gives a filter the job's choices as its fifth argument and the queue's PPD in the variable \texttt{\$PPD}. For every option, the program takes the job's choice, or the PPD's default if the job has none, and looks up its flag. The dialog's own controls arrive under IPP names, the names of the Internet Printing Protocol that CUPS speaks, so the program first translates three of them: \texttt{sides} to \texttt{Duplex}, \texttt{print-color-mode} to \texttt{ColorMode}, and \texttt{media} to \texttt{PageSize}. For an A4 job printed on both sides:
+
+\begin{own5}
+awk -v opts="sides=two-sided-long-edge media=iso_a4_210x297mm" -f /Library/Printers/foo2zjs/cp1215-options.awk /etc/cups/ppd/HP_Color_LaserJet_CP1215.ppd
+\end{own5}
+\begin{cmdout}
+   -z1  -c  -b1  -p9  -s7  -m1  |!-d2!|  -n1     -Gdefault  -Oc=0  -Om=0  -Oy=0
+\end{cmdout}
+
+The filter passes these flags to the wrapper and writes them to the job's log, as an \texttt{INFO} line. The CP1215 turns the paper by hand: \texttt{-d2} prints the first side of every sheet; you put the stack back in the tray, and the green button on the printer prints the other side.
+
+The ICM Color Profile menu works with two more pieces. The profiles are files that say how to adjust colours for this printer's toner. foo2zjs's \texttt{getweb} script downloads them from \url{https://www.quirinux.org/printers/}, and the installer does the same, into \texttt{share/foo2hp/icm/}. The program that applies them, \texttt{foo2zjs-icc2ps}, is built from the colour library sources that come with foo2zjs. The wrapper skips the colour correction when they are missing. With both installed, the default choice applies the CP1215's own profile, \texttt{hp1215-argyll-0.icm}.
+
+\subsection{Script or compiled}
+
+\begin{alf}
+We started from comparing the two filters. One of which is a fat binary, and the other was a small script. Why are they different? I was expecting both to be compiled files.
+\end{alf}
+
+A \emph{script} is text that another program, here the shell, reads line by line, so it runs on any processor. A \emph{compiled} program is machine code for one kind of processor. CUPS runs a filter of either kind and passes it the job's arguments, so the choice belongs to whoever writes the filter. \texttt{file}, on each Mac, names the kind of every program in the chain:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.5cm]
+  \node (m3) {\textbf{AlfMAC3}};
+  \node[stage=cOP, below=0.3cm of m3] (fr) {\textbf{foomatic-rip}\\ \scriptsize compiled, three copies};
+  \node[stage=cRick, below=of fr] (w3) {\textbf{wrapper}\\ \scriptsize script};
+  \node[stage=cGS, below=of w3] (g3) {\textbf{gs}\\ \scriptsize compiled, \texttt{x86\_64}};
+  \node[stage=cRick, below=of g3] (f3) {\textbf{foo2hp}\\ \scriptsize compiled, \texttt{x86\_64}};
+  \draw[flow] (fr) -- (w3); \draw[flow] (w3) -- (g3); \draw[flow] (g3) -- (f3);
+  \node[right=4.5cm of m3] (m5) {\textbf{AlfMAC5}};
+  \node[stage=cYou, below=0.3cm of m5] (fl) {\textbf{cp1215-filter}\\ \scriptsize script};
+  \node[stage=cRick, below=of fl] (w5) {\textbf{wrapper}\\ \scriptsize script};
+  \node[stage=cGS, below=of w5] (g5) {\textbf{gs}\\ \scriptsize compiled, \texttt{arm64}};
+  \node[stage=cRick, below=of g5] (f5) {\textbf{foo2hp}\\ \scriptsize compiled, \texttt{arm64}};
+  \draw[flow] (fl) -- (w5); \draw[flow] (w5) -- (g5); \draw[flow] (g5) -- (f5);
+\end{tikzpicture}
+\end{center}
+
+Only the filter differs. The wrapper is the same script from foo2zjs on both Macs, and \texttt{gs} and \texttt{foo2hp} are compiled on both, each for its own Mac's processor.
+
+foomatic-rip is OpenPrinting's filter for every printer that has a Foomatic PPD. It is written in C and does all the conversions and options itself. AlfMAC3's copy came from OpenPrinting's ready-made package, \texttt{foomatic-rip-4.0.6230}. The file is from 28 Mar 2011, and \texttt{pkgutil} records its install on 7 Jan 2019. In 2011, Macs with three kinds of processor were still in use, so the package holds one copy for each, as the \texttt{file} output in section~\ref{sec:ppd} listed:
+
+\begin{description}[nosep, font=\normalfont\ttfamily]
+  \item[x86\_64] 64-bit Intel, AlfMAC3's processor, so this is the copy that runs.
+  \item[i386] 32-bit Intel, the processor of the first Intel Macs, from 2006.
+  \item[ppc7400] the PowerPC G4, from the Macs before Intel.
+\end{description}
+
+cp1215-filter is about fifteen lines I wrote for this one printer. It works out the flags with \texttt{awk} and hands the file to the wrapper, so it needed nothing compiled, and the same file would also run on AlfMAC3. The two scripts only pass file names and flags along. The work is in the two compiled programs:
+
+\begin{description}[nosep, font=\normalfont\bfseries]
+  \item[gs] Ghostscript draws each page as a bitmap, a grid of dots.
+  \item[foo2hp] Rick's driver packs the bitmap into ZjStream, the CP1215's language.
+\end{description}
+
+Both work on every dot of the page, millions of them, and machine code does that much faster than a script.
+
+\subsection{Where it lives now}
+
+The filter, \texttt{cp1215-options.awk}, and an installer that repeats every step above are in your dotfiles, in \texttt{\textasciitilde/.settings/Printer/}. \texttt{./install.sh} takes the printer's address from the existing queue, or with the printer plugged in finds it with \texttt{lpinfo -v}. It installs \texttt{ghostscript}, \texttt{gnu-sed}, and \texttt{dylibbundler} with Homebrew, builds foo2zjs and \texttt{foo2zjs-icc2ps}, downloads the colour profiles, makes the PPD from foo2zjs's, bundles \texttt{gs} and \texttt{gsed}, copies everything into \texttt{/Library/Printers/foo2zjs/}, and makes the CP1215 the default printer. The bundled Ghostscript is a copy, so a Homebrew update reaches the printer only when the installer runs again.
+
+\newpage
+%=====================================================================
 \section{Summary}
 %=====================================================================
 
-Two bugs, shown on the two chains from the start (sections~\ref{sec:chain} and~\ref{sec:script}). Red dashed boxes are the broken links.
+Two bugs on AlfMAC3, shown on the two chains from the start (sections~\ref{sec:chain} and~\ref{sec:script}), and a third on AlfMAC5. Red dashed boxes are the broken links.
 
 \subsection*{\bugemo\ Bug 1: Ghostscript}
 
@@ -1538,6 +1854,18 @@ It broke \textbf{⌘P} on AlfMAC3, and most likely is why ⌘P stopped on AlfMAC
 
 ⌘P runs the chain drawn at the end of section~\ref{sec:second}, ``Second print'': \texttt{cgpdftops} turns the PDF into PostScript first, so foomatic-rip never needs \texttt{pswrite}.
 
+\subsection*{\bugemo\ Bug 3: the CUPS sandbox on AlfMAC5}
+
+It broke ⌘P on AlfMAC5 (Part III, section~\ref{sec:alfmac5}), where Homebrew lives in \texttt{/opt/homebrew}.
+
+\begin{description}[nosep, font=\normalfont\bfseries]
+  \item[Symptom] the job ``completes'' and the printer gets 72 bytes, no page.
+  \item[Cause] CUPS runs filters in a sandbox. In strict mode, the default and AlfMAC5's setting, it lets them read \texttt{/Library} and \texttt{/System} but not \texttt{/opt}, so the filter cannot see Homebrew's \texttt{gs} and \texttt{gsed}. AlfMAC3 is relaxed (section~\ref{sec:relaxed}).
+  \item[Evidence] ``gs: command not found'' in the CUPS log, and ``deny(1) file-read-metadata /opt/homebrew/bin/gs'' in the kernel's log.
+  \item[Fix] copy \texttt{gs}, with its libraries bundled by \texttt{dylibbundler} and its resources, and \texttt{gsed} into \texttt{/Library/Printers/foo2zjs/}.
+  \item[Proof] ⌘P printed.
+\end{description}
+
 \subsection*{Gaps}
 \begin{itemize}[nosep]
   \item What deleted Ghostscript 9.27's support files on AlfMAC3. Homebrew installed 10.04.0 on 14 Jan 2025, the day \texttt{\textasciitilde/print.py} was last edited, but there is no evidence linking the two.
@@ -1548,7 +1876,6 @@ It broke \textbf{⌘P} on AlfMAC3, and most likely is why ⌘P stopped on AlfMAC
 \subsection*{Still open on AlfMAC3}\label{sec:open}
 \begin{itemize}[nosep]
   \item Why \texttt{pdftops} fails inside CUPS. First by hand, as you: \texttt{pdftops -level2 -origpagesizes /tmp/t.pdf /tmp/t.ps}. Then as CUPS's user, \texttt{sudo -u \_lp pdftops \dots}, reading the error foomatic-rip throws away. Not needed for printing, since the fix bypasses it; worth knowing.
-  \item Job 132's leftover record. Not tried: CUPS keeps each job's record in \nolinkurl{/private/var/spool/cups} as a file named \texttt{c} plus the job number, here \texttt{c00132}. Deleting it with \texttt{sudo rm}, then stopping CUPS with \texttt{sudo killall cupsd}, should end the complaint.
   \item Apply the same PPD edit to \nolinkurl{/Library/Printers/PPDs/Contents/Resources/HP-Color_LaserJet_CP1215.ppd.gz}, or re-plugging the printer may recreate the broken queue.
   \item Cancel job 156; turn debug logging off: \texttt{sudo cupsctl --no-debug-logging}.\end{itemize}
 

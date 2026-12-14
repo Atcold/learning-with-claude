@@ -1,0 +1,191 @@
+@ machine: AlfMAC3, AlfMAC4, AlfMAC5, CP1215
+@ format: PDF, PostScript, ZjStream
+@ program: lipo, ssh, make, lpadmin, lpstat, cupsd, cgpdftopdf, gs, gsed, foo2hp, wrapper, cp1215-filter, foomatic-rip, install.sh
+@ section: The queue, From ⌘P to paper, The sandbox, Script or compiled
+@ file: /usr/local, /opt/homebrew, /Library, /Library/Printers/foo2zjs, cups-files.conf
+|   █▀▀ █▀█ ▄█ ▀█ ▄█ █▀
+|   █▄▄ █▀▀ ░█ █▄ ░█ ▄█
+
+One printer, two Macs
+Why the CP1215 needed a different setup on each Mac
+Tue 15 Dec 2026 · AlfMAC3 and AlfMAC5
+---
+# 1 · A printer without a computer
+|   most printers   a small computer inside reads the PDF
+|                   and draws the page
+|   the CP1215      host-based: no computer inside
+|                   it takes only ZjStream, a page of dots
+So the Mac has to draw every page.
+---
+# 2 · What we are doing
+We follow one print job from the Mac to the printer, and see why AlfMAC5 needed a different setup from AlfMAC3.
+|   The queue           the printer as the Mac knows it
+|   From ⌘P to paper    the steps of a print job
+|   The sandbox         why each Mac needed its own setup
+|   Script or compiled  what kind of program each step is
+---
+The queue
+How the Mac knows the printer: its name, its description, and its address.
+---
+# 3 · The queue
+A queue is one printer as the Mac knows it, like its entry in System Settings › Printers & Scanners. The Printer menu in the print dialog lists the queues, and the app sends the PDF to the one you pick. A queue holds:
+|   name       `HP_Color_LaserJet_CP1215`
+|   PPD        what the printer can do, and which program
+|              turns the job into its language
+|              `/etc/cups/ppd/HP_Color_LaserJet_CP1215.ppd`
+|   address    `usb://…`: where to send the job
+|   jobs       the jobs waiting to print
+|   state      idle or printing, enabled or paused
+`lpstat -v` lists every queue's name and address, `lpstat -o` the waiting jobs, and `lpstat -p` the state.
+---
+# 4 · Where a queue lives
+cupsd, the print system, keeps every queue in memory and saves its parts in three places:
+|   name, address, state   `/etc/cups/printers.conf`
+|   PPD                    `/etc/cups/ppd/`, named after the queue
+|   jobs                   `/private/var/spool/cups/`
+`lpstat` asks cupsd. Only root can read `printers.conf` and the jobs folder.
+---
+# 5 · The CUPS folders
+Unix keeps programs apart from settings, and CUPS has a folder for each kind of file:
+|   programs   `/usr/libexec/cups`         filters and backends
+|   settings   `/etc/cups`                 queues, PPDs, cupsd's settings
+|   data       `/usr/share/cups`           reference tables
+|   jobs       `/private/var/spool/cups`   jobs waiting to print
+The programs and the data come with macOS and change only with a system update. The data includes the tables of which filter turns which file type into which. The settings belong to this Mac: lpadmin and install.sh change them.
+---
+# 6 · The address
+The first word of an address names the backend, the program that sends the job on in the last step.
+|   AlfMAC5   `usb://…`                  the USB cable
+|   AlfMAC4   `paagent:smb://…`          Pharos, then CIMS's print server
+|             `paagent:ipp://…`          Pharos, then the printer itself
+|             `paagent:pharos-ipps://…`  Pharos, then Pharos's servers
+Pharos is the printing software NYU installs on its Macs. Its backend, paagent, counts each job and then passes it on. AlfMAC3 had it too, until Tue 15 Dec.
+---
+From ⌘P to paper
+The programs a print job goes through, in order.
+---
+# 7 · From ⌘P to the printer
+What happens after you press Print:
+|   1  app          sends the PDF and your choices
+|   2  cupsd        the print system: finds the filter in the
+|                   queue's PPD
+|   3  cgpdftopdf   Apple's: makes the copies, pages per sheet
+|   4  filter       AlfMAC3: foomatic-rip
+|                   AlfMAC5: cp1215-filter
+|   5  wrapper      Rick's script, which calls the next two
+|   6  gs           draws the page as dots, with the colour profile
+|   7  foo2hp       turns the bitmap into ZjStream
+|   8  usb          CUPS's backend: sends the bytes to the printer
+cupsd starts 3, 4, and 8. The filter starts 5, and 5 starts 6 and 7.
+---
+# 8 · cgpdftopdf
+Apple's filter, in `/usr/libexec/cups/filter/`. The cg stands for Core Graphics, the Mac's drawing library. It applies the print dialog's choices to the PDF itself:
+|   pages        the page range
+|   copies       2 copies of one page: a PDF of 2 pages
+|   layout       several pages per sheet
+|   scale        scaling and orientation
+Its output is still a PDF, now with your choices in it. cupsd plans the chain from tables: one says cgpdftopdf takes the app's PDF, and the PPD says the filter takes what cgpdftopdf gives, so the filter runs next.
+---
+# 9 · From PDF to dots
+gs, Ghostscript, is a drawing program. It works out the colour of every dot on the page, 600 per inch each way: 5100 × 6600 dots on a Letter page. Each dot has one layer per ink, called a plane: cyan, magenta, yellow, and black. Each plane stores a few bits per dot:
+|   1 bit    2 levels: no ink or ink
+|   2 bits   4 levels: no ink and three strengths
+With 1 bit, the default, a pale colour is a pattern: a few inked dots spread out look light. This is called halftoning. With 2 bits the patterns matter less.
+---
+# 10 · The colour profile
+A colour profile is a table measured for one printer. For each colour on the page, it gives the mix of toners that prints that colour right.
+|   file     `hp1215-argyll-0.icm`
+|   picked   by the wrapper, which turns it into instructions for gs
+|   used     by gs, as it draws the dots
+The darkest black becomes about 75% black and 55–60% each of cyan, magenta, and yellow. Profiles usually cap the total ink, so the toner fuses onto the paper.
+---
+# 11 · How gs writes the dots
+gs writes the dots in a format it calls a device. The wrapper picks one from the Bits Per Plane menu:
+|   1 bit    `bitcmyk`   bare dots, 1 bit per ink
+|   2 bits   `cups`      CUPS raster: a header, then the dots
+CUPS raster is a format CUPS defined for pages of dots. Its header gives the page size, the resolution, the inks, and the bits per ink. foo2hp reads both formats and compresses the dots, about 16 MB a page, into ZjStream.
+Homebrew builds gs without the `cups` device, so 2 bits fails on both Macs, though the menu offers it.
+---
+The sandbox
+Why the same programs worked on AlfMAC3 and had to be copied on AlfMAC5.
+---
+# 12 · The filter runs inside a box
+A sandbox is a set of rules that macOS enforces on a program: which folders it may look into, write to, or run programs from. Anything else is refused, as when an app has to ask before it may open your Downloads.
+cupsd, the print system, runs every filter in such a sandbox.
+The box has two modes, set in cups-files.conf.
+|   strict    only the folders on a list      macOS default
+|   relaxed   every folder except a few
+---
+# 13 · AlfMAC3: the installer's way
+foo2zjs's installer set up AlfMAC3. Besides copying the driver, it wrote one line into cups-files.conf:
+|   Sandboxing Relaxed
+So the box is relaxed, and gs in /usr/local is visible. ⌘P works.
+---
+# 14 · AlfMAC5, attempt 1: by hand
+On Mon 14 Dec I built the driver myself and did not run the installer. So cups-files.conf kept the default, strict.
+gs and gsed live in /opt/homebrew, which is not on the strict list. The filter could not see them, sent only 72 bytes, and nothing printed.
+---
+# 15 · AlfMAC5, the fix
+/Library is on the strict list. So I copied gs and gsed, with the libraries gs needs, into /Library/Printers/foo2zjs. Now the filter sees them, and ⌘P prints.
+|   AlfMAC3   relaxed box   gs from /usr/local
+|   AlfMAC5   strict box    gs copied into /Library
+Both ways work. This is the setup you have now, and install.sh repeats it.
+---
+# 16 · Strict or relaxed
+|   strict    AlfMAC5   only the listed folders, so gs is copied
+|                       into /Library: rerun install.sh after
+|                       a Ghostscript update
+|   relaxed   AlfMAC3   every folder, for every printer's filter,
+|                       so gs updates with brew
+Both Macs print with ⌘P.
+---
+Script or compiled
+What kind of program each step is, and which processors it runs on.
+---
+# 17 · Two kinds of program
+A program is either text that another program reads line by line, a script, or machine code for one kind of processor, a compiled program.
+The pane below is logged in to AlfMAC3. `file` says what kind of file a program is.
+$@AlfMAC3 file /usr/local/bin/foomatic-rip  # what kind of program AlfMAC3's foomatic-rip is
+> `Mach-O universal binary` is a Mac program holding several copies, one per processor: `x86_64` for 64-bit Intel, `i386` for old 32-bit Intel, `ppc_7400` for PowerPC.
+---
+# 18 · Only the processors
+`lipo` prints just the list of copies.
+$@AlfMAC3 lipo -archs /usr/local/bin/foomatic-rip  # the processors foomatic-rip was compiled for
+> AlfMAC3 is Intel, so macOS runs the `x86_64` copy. There is no `arm64`, the processor of AlfMAC5.
+---
+# 19 · Three programs in one file
+The file starts with a table of contents, the fat header. Each entry says where one copy starts in the file, its offset, and how long it is, its size, both in bytes.
+$@AlfMAC3 lipo -detailed_info /usr/local/bin/foomatic-rip  # the table of contents
+> The copies sit one after another: x86_64 from byte 4096, i386 from 135168, ppc7400 from 253952. macOS runs only the copy for its own processor.
+---
+# 20 · AlfMAC3's four programs
+The filter, the wrapper, gs, and foo2hp, in /usr/local/bin, where the installer put them:
+$@AlfMAC3 file -L /usr/local/bin/{foomatic-rip,foo2hp2600-wrapper,gs,foo2hp}  # what kind of files they are
+> foomatic-rip has three copies. The wrapper is a script. gs and foo2hp are compiled for `x86_64` only. `-L` follows gs's link into Homebrew's folder.
+---
+# 21 · AlfMAC5's four programs
+The same four steps, in the bundle the strict box can see:
+$@AlfMAC5 file /Library/Printers/foo2zjs/{cp1215-filter,bin/foo2hp2600-wrapper,bin/gs,bin/foo2hp}  # what kind of files they are
+> The filter and the wrapper are scripts. gs and foo2hp are compiled for `arm64` only.
+---
+# 22 · Script or compiled
+A script is text that the shell reads line by line, so it runs on any processor. A compiled program is machine code for one kind of processor.
+|   step       AlfMAC3                  AlfMAC5
+|   filter     foomatic-rip             cp1215-filter
+|              compiled, three copies   script
+|   wrapper    script                   script
+|   gs         compiled, x86_64         compiled, arm64
+|   foo2hp     compiled, x86_64         compiled, arm64
+Only the filter differs. The wrapper is the same script on both Macs.
+---
+# 23 · foomatic-rip's three copies
+OpenPrinting built it in 2011, when Macs with all three kinds of processor were still in use. macOS runs only the copy for its own processor.
+|   x86_64    64-bit Intel   AlfMAC3's processor: this copy runs
+|   i386      32-bit Intel   the first Intel Macs, from 2006
+|   ppc7400   PowerPC G4     the Macs before Intel
+---
+# 24 · The heavy lifting
+The two scripts only pass file names and flags along. The work is in two compiled programs.
+|   gs       Ghostscript: draws each page as a bitmap, a grid of dots
+|   foo2hp   packs the bitmap into ZjStream, the CP1215's language
+Both work on every dot of the page, millions of them, and machine code does that much faster than a script.

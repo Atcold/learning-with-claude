@@ -6,7 +6,10 @@ Printing from the print dialog (⌘P) used to work, then stopped. Running the dr
 
 This lesson is how we got both working again. Two bugs: a Ghostscript missing its support files broke both routes, and `foomatic-rip` converting PDFs to PostScript with Ghostscript's `pswrite` device, removed in 2013, broke ⌘P.
 
+Part III sets up ⌘P on AlfMAC5, an Apple Silicon Mac, with a small filter of my own in place of `foomatic-rip`. CUPS runs filters in a sandbox that hides `/opt/homebrew`, so Ghostscript and GNU sed are bundled into `/Library/Printers/foo2zjs/`. The installer lives in my dotfiles, in `Printer/`.
+
 - `debug-log.tex`: the lesson.
+- `two-setups.slides`: a short deck, for `slides`, on why AlfMAC3 and AlfMAC5 need different setups.
 - `print.py`: my print script, as listed in the lesson.
 - `print-ui.png`: its window.
 - `probe-alfmac3.sh`: read-only checks for the lesson's open questions, run on AlfMAC3.
