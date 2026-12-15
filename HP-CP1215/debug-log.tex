@@ -1785,9 +1785,72 @@ cp1215-filter is about fifteen lines I wrote for this one printer. It works out 
 
 Both work on every dot of the page, millions of them, and machine code does that much faster than a script.
 
+\subsection{Two bits per dot}\label{sec:bits}
+
+Ghostscript works out the colour of every dot on the page, 600 dots per inch each way: 4960 $\times$ 7016 dots on an A4 sheet. Each dot has one layer per toner, called a \emph{plane}: cyan, magenta, yellow, and black. The PPD's Bits Per Plane menu sets how many bits each plane stores per dot:
+
+\begin{description}[nosep, font=\normalfont\bfseries]
+  \item[1 bit] two levels, no toner or toner.
+  \item[2 bits] four levels, no toner and three strengths.
+\end{description}
+
+With 1 bit, the default, a pale colour is a pattern: a few inked dots spread out look light, many look dark. This is called \emph{halftoning}, and the PPD's Halftone Algorithm menu chooses how Ghostscript arranges the pattern. With 2 bits each dot has more levels, so the pattern matters less.
+
+Ghostscript writes the dots in a format it calls a \emph{device}. For 1 bit the wrapper asks for \texttt{bitcmyk}, the bare dots. For 2 bits it asks for \texttt{cups}, which writes CUPS raster: a format CUPS defined for pages of dots, where each page starts with a header that gives the page size, the resolution, the inks, and the bits per ink. \texttt{foo2hp}'s own help lists both as inputs. Homebrew builds Ghostscript with \texttt{--disable-cups}, so its Ghostscript has no \texttt{cups} device, and a 2-bit job failed before anything reached the printer, although the menu offered it.
+
+I built Ghostscript 10.08.1, the version Homebrew ships, from Artifex's source with \texttt{--enable-cups}, and printed a test page twice on one sheet: colour gradients on the top half at 1 bit, then, with the sheet turned around, the same gradients on the other half at 2 bits.
+
+\begin{alf}
+Impressive, the difference is staggering.
+\end{alf}
+
+The installer now builds this Ghostscript itself, and the queue prints at 2 bits by default. It links only to macOS's own libraries, so the bundle holds one \texttt{gs} file and nothing beside it.
+
+\subsection{The colour profile}
+
+A colour profile is a table measured for one printer: for each colour on the page, it gives the mix of toners that prints that colour right. The wrapper picks the CP1215's profile, \texttt{hp1215-argyll-0.icm}, turns it into PostScript instructions with \texttt{foo2zjs-icc2ps}, and hands them to Ghostscript before the page. On the test page, the darkest black came out as about 75\% black and 55--60\% each of cyan, magenta, and yellow, at 1 bit and at 2 bits alike. Profiles usually cap the total ink, so that the toner fuses onto the paper. The PPD's ICM Color Profile menu offers ``No ICM color correction'', which leaves black as black toner only.
+
+\subsection{Fourth print, and the sandbox again}
+
+The first ⌘P with the new Ghostscript stopped with ``Filter failed''. The system log named the cause:
+
+\begin{own5}
+Sandbox: bash(77112) deny(1) file-write-create /private/tmp/icc77090.crd.ps
+\end{own5}
+
+\begin{culprit}{the wrapper writes the profile's files to \texttt{/tmp}}
+The wrapper converts the colour profile into three files in \texttt{/tmp}, and the CUPS sandbox forbids filters to write there. My earlier check ran the chain with \texttt{cupsfilter}, outside the sandbox, so it passed.
+\end{culprit}
+
+\begin{fix}{use the folder CUPS gives the filter}
+CUPS gives every filter a temporary folder it may write to, in the variable \texttt{\$TMPDIR}. The installer now changes the wrapper's \texttt{/tmp/} to \texttt{\$\{TMPDIR:-/tmp\}/}, as \texttt{cp1215-filter} already did.
+\end{fix}
+
+\subsection{Dots at the edges of the letters}
+
+The next print of this page came out, but the letters looked dotted at the edges.
+
+\begin{alf}
+I see dots if I squint a little.
+\end{alf}
+
+The bitmap Ghostscript hands to \texttt{foo2hp} shows what the Mac asks for. Here is the start of \texttt{foomatic-rip} from the body text of this page, black plane only, with one grid square per dot:
+
+\begin{center}
+\includegraphics[width=0.8\linewidth]{bitmap-word.png}
+\end{center}
+
+Every dot is either full black or empty. In the words of this page's last paragraph I counted about 12.8k black dots, no grey ones, and no cyan, magenta, or yellow, with and without the colour profile. So the page the printer receives has solid black letters, and the dots you saw come from the printer itself.
+
+Scans at 600 dots per inch showed what the printer did. Under a 2-bit colour print, the bottom edge of every serif carried a regular row of cyan dots, and the cyan stayed on the letters when the sheet was scanned turned by 90$^\circ$, so it was on the paper and not made by the scanner. A 1-bit colour print kept only a few cyan and magenta specks. A 1-bit print with Color Mode set to Monochrome, where \texttt{foo2hp} tells the printer the page is black only, had solid, clean letters and no colour at all. In colour mode the printer runs all four cartridges, and some toner lands where the page asked for none. Monochrome gives the sharpest text, and colour with 2 bits gives the smoothest pictures.
+
+\subsection{Pharos leaves AlfMAC3}
+
+On Tue 15 Dec I removed Pharos from AlfMAC3 with its own \texttt{SilentUninstall.sh}. Its \texttt{paagent} backend had wrapped every queue on AlfMAC3, the CP1215 included, and reported each job to Pharos's servers. The CP1215's queue on AlfMAC3 now sends straight to \texttt{usb://}, like AlfMAC5's.
+
 \subsection{Where it lives now}
 
-The filter, \texttt{cp1215-options.awk}, and an installer that repeats every step above are in your dotfiles, in \texttt{\textasciitilde/.settings/Printer/}. \texttt{./install.sh} takes the printer's address from the existing queue, or with the printer plugged in finds it with \texttt{lpinfo -v}. It installs \texttt{ghostscript}, \texttt{gnu-sed}, and \texttt{dylibbundler} with Homebrew, builds foo2zjs and \texttt{foo2zjs-icc2ps}, downloads the colour profiles, makes the PPD from foo2zjs's, bundles \texttt{gs} and \texttt{gsed}, copies everything into \texttt{/Library/Printers/foo2zjs/}, and makes the CP1215 the default printer. The bundled Ghostscript is a copy, so a Homebrew update reaches the printer only when the installer runs again.
+The filter, \texttt{cp1215-options.awk}, and an installer that repeats every step above are in your dotfiles, in \texttt{\textasciitilde/.settings/Printer/}. \texttt{./install.sh} takes the printer's address from the existing queue, or with the printer plugged in finds it with \texttt{lpinfo -v}. It installs \texttt{gnu-sed} with Homebrew, builds foo2zjs and \texttt{foo2zjs-icc2ps}, points the wrapper's temporary files at \texttt{\$TMPDIR}, downloads the colour profiles, builds Ghostscript 10.08.1 with its \texttt{cups} device after checking the source against its checksum, makes the PPD from foo2zjs's with 2 bits by default, copies everything into \texttt{/Library/Printers/foo2zjs/}, and makes the CP1215 the default printer. A newer Ghostscript reaches the printer when the installer's version line and checksum change and the installer runs again.
 
 \newpage
 %=====================================================================
@@ -1864,6 +1927,18 @@ It broke ⌘P on AlfMAC5 (Part III, section~\ref{sec:alfmac5}), where Homebrew l
   \item[Evidence] ``gs: command not found'' in the CUPS log, and ``deny(1) file-read-metadata /opt/homebrew/bin/gs'' in the kernel's log.
   \item[Fix] copy \texttt{gs}, with its libraries bundled by \texttt{dylibbundler} and its resources, and \texttt{gsed} into \texttt{/Library/Printers/foo2zjs/}.
   \item[Proof] ⌘P printed.
+\end{description}
+
+\subsection*{\bugemo\ Bug 4: the sandbox and \texttt{/tmp}}
+
+It appeared on AlfMAC5 with the colour profile (section~\ref{sec:bits} onwards).
+
+\begin{description}[nosep, font=\normalfont\bfseries]
+  \item[Symptom] ``Filter failed'', no page.
+  \item[Cause] the wrapper writes the colour profile's files to \texttt{/tmp}, which the sandbox forbids filters to write.
+  \item[Evidence] ``deny(1) file-write-create /private/tmp/icc77090.crd.ps'' in the kernel's log.
+  \item[Fix] the installer points the wrapper's temporary files at \texttt{\$TMPDIR}, the folder CUPS gives each filter.
+  \item[Proof] ⌘P printed the page of this lesson with the script-or-compiled diagram.
 \end{description}
 
 \subsection*{Gaps}
