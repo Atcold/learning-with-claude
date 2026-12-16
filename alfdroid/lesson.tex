@@ -255,6 +255,50 @@ Five small partitions hold data that belongs to this one phone, and nothing can 
 
 The erase changed three things that the backup did not bring back. \name{Termux} reinstalled as a new Android account, \texttt{u0\_a227}. Its SSH server made new host keys, the keys that prove to every client that it is talking to \name{AlfDROID}, because they live in \texttt{\$PREFIX/etc/ssh}, outside the home folder, so each client warns once that the key has changed and has to accept the new one. And \texttt{pkg upgrade} brought a newer \texttt{termux-exec}, the library that lets a script's \texttt{\#!/usr/bin/env} line work on Android. \name{Termux:Boot} runs its scripts without it, so the boot scripts now start each Python program with \texttt{python3} by name.
 
+\section*{Google Chat for Muse}
+
+On Wed 16 Dec the phone started serving my NYU Google Chat to \name{Muse}, the agent that runs on its own machine on the tailnet. \name{gog}, a command-line client for Google's services~\cite{gog}, holds my NYU login on the phone, and a small Python server on port 8090 runs \name{gog}'s Chat commands for \name{Muse} and nothing else. The login stays on a machine of mine, and \name{Muse} reaches only Chat. Only the NYU account takes part, because Google's Chat API serves only Google Workspace accounts, such as a university's, and refuses a personal Gmail account.
+
+\name{gog} publishes a build for 64-bit Arm Linux, and on the phone that build stopped at once:
+
+\begin{pane}
+$ ~/.local/bin/gog --version # the Linux build, on Android
+\end{pane}
+\begin{cmdout}
+SIGSYS: bad system call
+syscall.faccessat2(0xffffffffffffff9c, {0x7e6fca83f0?, 0x7e6fca8420?}, 0x1, 0x200)
+\end{cmdout}
+
+A program asks the kernel for everything it cannot do alone, such as opening a file or starting another program, through system calls. \texttt{faccessat2} is the system call that asks whether the program may read, write, or run a given file. Linux added it in 2020, in kernel 5.8, as the older \texttt{faccessat} with one more argument for options~\cite{access}. One of \name{gog}'s libraries looks for the \texttt{dbus-launch} program when it starts, and Go's check that a file can be run makes that call. The phone's kernel is 4.9, older than the call. On a desktop Linux that old, the kernel answers that it does not know the call, and Go falls back to the older one. Android also filters the system calls each app may make, with a seccomp filter in the kernel~\cite{seccomp}, and \texttt{faccessat2} is not on its list, so the filter kills the program with \texttt{SIGSYS} before the kernel can answer.
+
+\name{Termux}'s own Go builds programs for Android, which avoid that call, so \name{gog} was built from its source on the phone. Its project has moved to the \texttt{openclaw} organisation on GitHub, and Go looks the code up under the new name:
+
+\begin{pane}
+$ pkg install golang
+$ GOBIN=~/.local/bin go install github.com/openclaw/gogcli/cmd/gog@v0.48.3 # build gog for Android
+$ gog --version
+\end{pane}
+\begin{cmdout}
+v0.48.3
+\end{cmdout}
+
+\name{gog} keeps each login in its keyring, a folder of encrypted files. Three of them, the NYU client secret, the refresh token, and its index, went from the Mac into \texttt{\textasciitilde/.config/gogcli/keyring} on the phone, beside the client file \texttt{credentials-nyu.json}. The keyring's password went into \texttt{\textasciitilde/.config/gogcli/keyring-password}, which only \name{Termux}'s user may read.
+
+The server, \texttt{Termux/gchat/gchat-server.py} in my settings, starts at boot through \texttt{Termux/boot/gchat}, and it answers two requests. \texttt{POST /gog} takes a list of arguments, such as \texttt{["chat", "messages", "send", \ldots]}, and runs \texttt{gog chat} with them for the NYU account, so \name{Muse} reads a chat, replies in a thread, or writes to someone by email. \texttt{GET /latest?since=} answers every message written after a given time, in every chat, oldest first, each with its sender's name and the space and thread to reply in. \name{Muse} asks it every half hour with the time of its last check.
+
+A Chat space is one conversation: a direct message with one person, or a group. Chat's own list of spaces gives each space the time of its newest message, its \texttt{lastActiveTime}. \texttt{gog chat spaces list} leaves that field out, while \texttt{gog api call}, which calls any method of a Google API with \name{gog}'s login, returns it. So the server asks for the list that way and opens only the spaces that changed after \texttt{since}. A quiet half hour costs one call to Google. A check of the afternoon, run on the phone, found two spaces with seven messages:
+
+\begin{cmdout}
+2 spaces, 7 messages, latest 2026-12-16T17:50:43.389711Z
+17:39 |~(a student)~| | Hi Alfredo, no worries!
+17:47 Alfredo Canziani | No thanks, I trust it. Thanks for handli
+17:50 |~(the TA)~| | Sounds good!
+\end{cmdout}
+
+The server answers only \name{Muse}'s two tailnet addresses, its IPv4 and IPv6 ones, and refuses every other caller, a Mac of mine included. Inside the tailnet an address identifies its machine, because \name{Tailscale} encrypts and signs every packet with the key of the machine that sends it, and no other machine holds that key. The addresses and the account live in \texttt{\textasciitilde/.config/gchat/config.json} on the phone, because my settings repository is public.
+
+Installing Go broke \texttt{git}. \texttt{pkg install golang git} also brought a newer \texttt{git}, built against OpenSSL 4, while the phone still had OpenSSL 3, and \texttt{git} stopped with \texttt{CANNOT LINK EXECUTABLE "git": library "libcrypto.so.4" not found}. \name{Termux} builds all its packages together, against the same versions of the libraries, and installing one package can pull in its newer version without the newer libraries that the rest of the phone needs at the same time. \texttt{pkg upgrade} brings every package to the same build, and \texttt{git} worked again.
+
 \section*{The USB-C port}
 
 The cable goes into the phone at a slant, with one side deeper than the other, and holds loosely, while the same cable clicks into the Mac. The port looks clean, so its metal shell or the contact tongue inside is probably bent. \name{adb} still sees the phone through it. A server needs a port that holds its power cable firmly. The port sits on a small board at the bottom of the phone, and iFixit replaces that board in about 40 minutes, opening the phone from the back~\cite{ifixit}.
@@ -271,7 +315,7 @@ The cable goes into the phone at a slant, with one side deeper than the other, a
 
 \section*{What it can run}
 
-The phone already runs a homepage, the radio, \name{Cucina}, and an SSH tunnel, each started at boot by \name{Termux:Boot}. The homepage, on port 8000, holds a card for each service, with its link on the tailnet and, where there is one, its public link. The radio of my radio lesson plays on port 8080, and \name{Cucina}, my recipes, is on port 8082. On the tailnet the homepage also links to a status page, which the phone builds each time it is opened. The page lists every service with its port and whether it answers, then the battery, the load, the memory, the storage, the uptime, and the Wi-Fi and \name{Tailscale} addresses. The SSH tunnel keeps \name{AlfBOT}'s port on \name{linserv1} reachable at port 8765 on the phone.
+The phone already runs a homepage, the radio, \name{Cucina}, and an SSH tunnel, each started at boot by \name{Termux:Boot}. The homepage, on port 8000, holds a card for each service, with its link on the tailnet and, where there is one, its public link. The radio of my radio lesson plays on port 8080, and \name{Cucina}, my recipes, is on port 8082. On the tailnet the homepage also links to a status page, which the phone builds each time it is opened. The page lists every service with its port and whether it answers, then the battery, the load, the memory, the storage, the uptime, and the Wi-Fi and \name{Tailscale} addresses. The SSH tunnel keeps \name{AlfBOT}'s port on \name{linserv1} reachable at port 8765 on the phone. The Chat server for \name{Muse} answers on port 8090.
 
  A second \name{Tailscale}, \name{droid-serve}, built inside \name{Termux} and run without root, puts three of them on the internet through \name{Tailscale Funnel}: the homepage at its plain address, the radio on port 8443, and \name{Cucina} on port 10000. Each answers only a visitor who brings the radio's key, once, in the address, after which a cookie carries it. The homepage's public links carry the key too, because an iPhone's home-screen shortcut keeps its own cookies, apart from Safari's.
 
@@ -301,6 +345,9 @@ The phone already runs a homepage, the radio, \name{Cucina}, and an SSH tunnel, 
   \bibitem[pmOS]{pmos} postmarketOS wiki, \textit{OnePlus 6 (oneplus-enchilada)}. \url{https://wiki.postmarketos.org/wiki/OnePlus_6_(oneplus-enchilada)}
   \bibitem[AOSP]{aosp} Android Open Source Project, \textit{Lock and unlock the bootloader}. \url{https://source.android.com/docs/core/architecture/bootloader/locking_unlocking}
   \bibitem[Sync]{sync} Syncthing, \textit{Understanding synchronization: conflicting changes}. \url{https://docs.syncthing.net/users/syncing.html#conflicting-changes}
+  \bibitem[gog]{gog} openclaw, \textit{gogcli}. \url{https://github.com/openclaw/gogcli}
+  \bibitem[access]{access} Linux man-pages, \textit{access(2)}, with \texttt{faccessat} and \texttt{faccessat2}. \url{https://man7.org/linux/man-pages/man2/access.2.html}
+  \bibitem[Seccomp]{seccomp} Android Developers Blog, \textit{Seccomp filter in Android O}, 2017. \url{https://android-developers.googleblog.com/2017/07/seccomp-filter-in-android-o.html}
   \bibitem[Magisk]{magisk} topjohnwu, \textit{Magisk}. \url{https://github.com/topjohnwu/Magisk}
 \end{thebibliography}
 
