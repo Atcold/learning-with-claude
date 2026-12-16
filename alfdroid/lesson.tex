@@ -230,7 +230,7 @@ $ adb shell dumpsys deviceidle whitelist +com.termux # and Termux
 $ adb shell settings put global auto_time 1 # set the clock from the network
 \end{pane}
 
- These four settings still run from the Mac. Once the phone is rooted, \texttt{install.sh} can run them on the phone itself through \texttt{su} whenever \texttt{su} works, so a fresh install needs no Mac.
+ Since the phone was rooted, \texttt{install.sh} sets the same four on the phone itself, through \texttt{su}, so a fresh install needs no Mac. \texttt{settings} hands its input and output to Android's system server, which refuses \name{Termux}'s terminal with \texttt{Failed transaction}, so the installer runs each command with its input and output in files.
 
 The last line came from a commit that \texttt{git lg} on the phone listed as made ‘in the future’. The phone's automatic time was off, and its clock ran half a minute behind the Mac's, so a commit made on the Mac seconds earlier was still ahead of the phone's clock. With network time on, both clocks read the same.
 
@@ -308,7 +308,6 @@ The cable goes into the phone at a slant, with one side deeper than the other, a
 
 \begin{enumerate}[leftmargin=2em,itemsep=1pt]
 \item Add the \name{ACC} module to \name{Magisk} with a charge limit of 80\% and a low charging current. Leave the phone plugged in for a day and check that the charge stays there.
- \item Move the four settings above into \texttt{install.sh}, run through \texttt{su} now that the phone is rooted, so a fresh install needs no Mac.
 \item Run \texttt{proot-distro install debian}, then \texttt{proot-distro login debian}, which opens a Debian shell with \texttt{apt}, and time the same work under a real \name{chroot}, which root now allows.
 \end{enumerate}
 
