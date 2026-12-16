@@ -282,7 +282,7 @@ $ gog --version
 v0.48.3
 \end{cmdout}
 
-\name{gog} keeps each login in its keyring, a folder of encrypted files. Three of them, the NYU client secret, the refresh token, and its index, went from the Mac into \texttt{\textasciitilde/.config/gogcli/keyring} on the phone, beside the client file \texttt{credentials-nyu.json}. The keyring's password went into \texttt{\textasciitilde/.config/gogcli/keyring-password}, which only \name{Termux}'s user may read.
+\name{gog} keeps each login in its keyring, a folder of encrypted files. Three of them, the NYU client secret, the refresh token, and its index, went from the Mac into \path{~/.config/gogcli/keyring} on the phone, beside the client file \texttt{credentials-nyu.json}. The keyring's password is in a file that only \name{Termux}'s user may read, \path{~/.config/gogcli/keyring-password}.
 
 The server, \texttt{Termux/gchat/gchat-server.py} in my settings, starts at boot through \texttt{Termux/boot/gchat}, and it answers two requests. \texttt{POST /gog} takes a list of arguments, such as \texttt{["chat", "messages", "send", \ldots]}, and runs \texttt{gog chat} with them for the NYU account, so \name{Muse} reads a chat, replies in a thread, or writes to someone by email. \texttt{GET /latest?since=} answers every message written after a given time, in every chat, oldest first, each with its sender's name and the space and thread to reply in. \name{Muse} asks it every half hour with the time of its last check.
 
