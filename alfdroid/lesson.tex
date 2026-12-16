@@ -249,7 +249,7 @@ $ fastboot reboot
 
 \name{Magisk} also ships the patching script that its app runs, and running that script over \name{adb} gave an image that started the phone with no root. The script has to guess some of the phone's settings, which the app reads from the phone itself, so the app's image was the one that worked.
 
-Five small partitions hold data that belongs to this one phone, and nothing can rebuild them if a bad flash damages them. \texttt{persist} keeps the sensors' calibration, the Wi-Fi and Bluetooth addresses, and the keys for protected video. \texttt{modemst1}, \texttt{modemst2}, \texttt{fsg}, and \texttt{fsc} hold the modem's own small file system, with the IMEI, which identifies the phone on the mobile network, and the radio's calibration. Reading a partition needs root, so they were copied right after rooting, 38 MB in all, and they go on the 2 TB drive.
+Five small partitions hold data that belongs to this one phone, and nothing can rebuild them if a bad flash damages them. \texttt{persist} keeps the sensors' calibration, the Wi-Fi and Bluetooth addresses, and the keys for protected video. \texttt{modemst1}, \texttt{modemst2}, \texttt{fsg}, and \texttt{fsc} hold the modem's own small file system, with the IMEI, which identifies the phone on the mobile network, and the radio's calibration. Reading a partition needs root, so they were copied right after rooting, 38 MB in all, and they are on the 2 TB drive, in \path{Backup/AlfDROID/partitions}.
 
 \name{Magisk} gives root only to the apps in its \name{Superuser} list. Two are there. The first is \name{Shell}, the account that \texttt{adb shell} runs as, so \name{AlfMAC4} can run \texttt{su} over USB; that is how the \name{Termux} home went back into \name{Termux}'s private folder, which no other app may write. Every computer allowed to use USB debugging gets root this way, and only \name{AlfMAC4} is. The second is \name{Termux}, so that \name{htop} reads \texttt{/proc/stat} and draws every core: in \name{Termux}, \texttt{htop} is now a shell function that starts a small script, \texttt{Termux/htop-root} in my settings, through \texttt{su}, and the script starts \name{htop}. Root's \name{htop} runs in a terminal that \texttt{su} opens for it and never hears when the window changes size, so the script checks the size twice a second and tells it.
 
@@ -307,7 +307,6 @@ The cable goes into the phone at a slant, with one side deeper than the other, a
 
 
 \begin{enumerate}[leftmargin=2em,itemsep=1pt]
-\item Move the five partition images from \name{AlfMAC4} onto the 2 TB drive.
 \item Add the \name{ACC} module to \name{Magisk} with a charge limit of 80\% and a low charging current. Leave the phone plugged in for a day and check that the charge stays there.
  \item Move the four settings above into \texttt{install.sh}, run through \texttt{su} now that the phone is rooted, so a fresh install needs no Mac.
 \item Run \texttt{proot-distro install debian}, then \texttt{proot-distro login debian}, which opens a Debian shell with \texttt{apt}, and time the same work under a real \name{chroot}, which root now allows.
