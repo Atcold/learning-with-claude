@@ -1,0 +1,115 @@
+@ machine: AlfMAC3, AlfMAC5
+@ program: ping, nc, dd, nettop, ifconfig, system_profiler, tailscale, screensharingd, Screen Sharing, networksetup, pfctl
+@ section: The cable, Screen sharing before, The tests, The fix
+@ port: bridge0, en0, utun10, 5900
+@ file: /etc/hosts, /etc/pf.anchors/local.screensharing
+|   ▀█▀ █▄▄
+|   ░█░ █▄█
+
+Two Macs, one cable
+Why screen sharing ignored the Thunderbolt cable, and how it now goes over it
+Thu 17 Dec 2026 · AlfMAC3 and AlfMAC5
+---
+# 1 · Three ways between the Macs
+AlfMAC3 and AlfMAC5 can reach each other in three ways. Each way has its own addresses:
+|   Wi-Fi         through the home router      `192.168.1.x`
+|   Tailscale     a private network on top     `100.x.x.x`
+|                 of another way
+|   Thunderbolt   the cable, Mac to Mac        AlfMAC5 `192.168.0.5`
+|                                              AlfMAC3 `192.168.0.3`
+Which way a connection takes depends on the address it is given.
+---
+# 2 · What we are doing
+We look at what the cable is, which way screen sharing took at first, how the cable compares with Wi-Fi, and what moved screen sharing onto the cable.
+|   The cable               the cable as a network
+|   Screen sharing before   the way it took, and why
+|   The tests               delay and speed, cable and Wi-Fi
+|   The fix                 addresses, names, and the firewall
+---
+The cable
+How a Thunderbolt cable between two Macs becomes a network.
+---
+# 3 · The cable is a network
+When two Macs are joined by a Thunderbolt cable, macOS makes a network out of it, called Thunderbolt Bridge in System Settings › Network. In the shell its interface is bridge0, as the Wi-Fi's is en0.
+$ ifconfig bridge0 | grep -E 'inet |status'  # AlfMAC5's address on the cable
+> `192.168.0.5` is the fixed address set later. At first, nothing on the cable handed out addresses, so each Mac made up its own in `169.254.x.x`, the range kept for self-assigned addresses, which can change each time the cable comes up.
+---
+# 4 · Who is on the other end
+System Settings › General › System Report › Thunderbolt/USB4 lists what is plugged in. The shell asks the same report:
+$ system_profiler SPThunderboltDataType | grep -E 'Status: Device|Speed: 40|Device Name: MacBookPro'  # the link and the Mac at the other end
+> The link is 40 Gb/s, and the other end is a MacBookPro14,3, the 2017 MacBook Pro: AlfMAC3. Its SSH key on the cable is the same as on its Wi-Fi and Tailscale addresses, which confirms it.
+---
+Screen sharing before
+The way screen sharing took at first, and why.
+---
+# 5 · Screen sharing's connection
+On AlfMAC5, screensharingd serves the screen on port 5900. nettop lists its connections, like Activity Monitor's Network tab, with the interface each one uses:
+$ nettop -L 1 -n -m tcp -p screensharingd -J interface,bytes_out  # where the screen goes
+> At first the line was `100.x.x.x:5900<->100.y.y.y`, on utun10: Tailscale addresses on Tailscale's interface. Connected to `alfmac5-tb`, the far end is `192.168.0.3`, on bridge0.
+---
+# 6 · Tailscale rides on Wi-Fi
+Tailscale wraps each packet and sends it the shortest way it knows to the other Mac. At first, it said:
+|   alfmac3   active; direct `192.168.1.x:50403`
+`192.168.1.x` is AlfMAC3's Wi-Fi address. So the screen went AlfMAC5 → Tailscale → Wi-Fi → AlfMAC3, and the cable carried none of it.
+---
+# 7 · Why Tailscale left the cable out
+Tailscale picks among the addresses each Mac announces. Its source, `LocalAddresses()` in `net/netmon/state.go`, leaves self-assigned addresses out:
+|   `169.254.x.x`   kept only when a machine has no other address
+|   `fe80::…`       always left out
+AlfMAC3 had a Wi-Fi address, so it never announced its cable address.
+---
+The tests
+How the cable compares with Wi-Fi, in delay and in speed.
+---
+# 8 · Delay over the cable
+ping sends a small packet and times the answer, in milliseconds:
+$ ping -c 5 alfmac3-tb  # AlfMAC3 over the cable
+> About 1 ms each time.
+---
+# 9 · Delay over Wi-Fi
+The same over Wi-Fi, on Thu 17 Dec:
+|   time=4.928 ms
+|   time=283.860 ms
+|   time=4.901 ms
+|   time=4.435 ms
+|   time=4.220 ms
+About 4–5 ms, with one answer at 284 ms. Spikes like this are what make a shared screen stutter.
+---
+# 10 · How the speed was measured
+On AlfMAC3, nc listened on port 5201 and threw away what it got. On AlfMAC5, dd made a stream of zeros and nc sent it:
+|   AlfMAC3   `nc -d -l 5201 >/dev/null`
+|   AlfMAC5   `dd if=/dev/zero bs=1m count=2000 | nc 169.254.32.252 5201`
+dd counts the bytes and prints the rate when it ends. The zeros cost no work to make or to discard, so the rate is the network's.
+---
+# 11 · The results
+|               cable          Wi-Fi
+|   delay       about 1 ms     about 4–5 ms, with spikes
+|   speed       349 MB/s       18 MB/s
+|               2.8 Gb/s       0.14 Gb/s
+The cable is about 19 times faster than Wi-Fi. One nc stream reached 2.8 Gb/s of the link's 40 Gb/s, and what limits it was not measured.
+---
+The fix
+Fixed addresses, names for them, and one firewall line.
+---
+# 12 · Fixed addresses
+A fixed address in a private range (`10.x`, `172.16–31.x`, `192.168.x`) stays put, and Tailscale announces it. The home Wi-Fi uses `192.168.1.x`, so the cable took `192.168.0.x`, with no router:
+|   AlfMAC5   `sudo networksetup -setmanual "Thunderbolt Bridge" 192.168.0.5 255.255.255.0`
+|   AlfMAC3   `sudo networksetup -setmanual "Thunderbolt Bridge" 192.168.0.3 255.255.255.0`
+In `192.168.0.x`, `.0` names the network and `.255` reaches every machine at once, so a Mac takes a number from 1 to 254.
+---
+# 13 · Names for the addresses
+/etc/hosts is the Mac's own list of names, like a contacts list: a name on the right, its address on the left. Every app checks it first, Screen Sharing included.
+$ grep tb /etc/hosts  # AlfMAC5's name for AlfMAC3's end of the cable
+> AlfMAC3 has the mirror line, `192.168.0.5 alfmac5-tb`. The same list feeds Tab completion after `ssh`.
+---
+# 14 · The firewall
+The Mac password alone guards Screen Sharing, so a pf rule on AlfMAC5 lets port 5900 answer only the tailnet. The middle line lets in whatever arrives through the cable:
+$ cat /etc/pf.anchors/local.screensharing  # the rule, with the cable line
+> The cable line matches the interface, bridge0, not the address, so a café's Wi-Fi that also uses `192.168.0.x` stays shut out.
+---
+# 15 · The screen goes over the cable
+|   Screen Sharing   on AlfMAC3, connect to `alfmac5-tb`
+|   SSH              `ssh alfmac5-tb` on AlfMAC3
+|                    `ssh alfmac3-tb` on AlfMAC5
+|   Wi-Fi            port 5900 still closed
+The screen now travels at about 1 ms, against Wi-Fi's 4–5 ms with spikes.

@@ -438,12 +438,137 @@ Soulseek peers see a Cloudflare address in place of my home's. WARP forwards no 
 The \name{Tailscale} app keeps the VPN slot and the tailnet. \name{wireproxy} carries only \name{slskd}'s traffic to Cloudflare, as a proxy any \name{Termux} program can use if it is told to.
 \end{result}
 
+\section{A cable between two Macs: Thunderbolt Bridge}
+
+\here[new section][New section 7: AlfMAC3 and AlfMAC5 joined by a Thunderbolt cable, why screen sharing ignored it, and how it now goes over the cable]On Thu 17 Dec I joined \name{AlfMAC3} and \name{AlfMAC5} with a Thunderbolt cable, while \name{AlfMAC3} was showing \name{AlfMAC5}'s screen with \name{Screen Sharing}. The question was whether the screen now went over the cable. It did not, and getting it there took fixed addresses, two names, and one firewall line.
+
+\begin{insight}{A cable is a network}
+When two Macs are joined by a Thunderbolt cable, macOS makes a network of it, called Thunderbolt Bridge in System Settings, Network. In the shell its interface is \texttt{bridge0}, as the Wi-Fi's is \texttt{en0}. Nothing on a cable hands out addresses, so each Mac makes up its own: an IPv4 address in \texttt{169.254.x.x}, after checking that no one else on the cable has it, and an IPv6 one starting with \texttt{fe80::}. These are \textbf{self-assigned} addresses: they work only on that cable, and they can change each time the cable comes up.
+\end{insight}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[box=blue] (m5) {\name{AlfMAC5}\\\texttt{192.168.0.5}};
+  \node[box=orange, right=3.4cm of m5] (m3) {\name{AlfMAC3}\\\texttt{192.168.0.3}};
+  \node[box=grey, below=1.2cm of $(m5)!0.5!(m3)$] (router) {home router\\Wi-Fi \texttt{192.168.1.x}};
+  \draw[flow, <->, very thick] (m5) -- node[lbl]{Thunderbolt, \texttt{bridge0}} (m3);
+  \draw[flow, <->] (m5) |- node[lbl, pos=0.75]{Wi-Fi} (router);
+  \draw[flow, <->] (m3) |- node[lbl, pos=0.75]{Wi-Fi} (router);
+\end{tikzpicture}
+\end{center}
+
+\subsection*{Step 1: what is on the other end}
+
+\renewcommand{\panetitle}{A shell on \name{AlfMAC5}}
+\begin{pane}
+$ system_profiler SPThunderboltDataType | grep -E 'Status: Device|Speed: 40|Device Name: MacBookPro'    # the link and the Mac behind it
+\end{pane}
+\begin{cmdout}
+          Status: Device connected
+          Speed: 40 Gb/s
+|!          Device Name: MacBookPro14,3!|
+\end{cmdout}
+
+\texttt{MacBookPro14,3} is the 2017 MacBook Pro, \name{AlfMAC3}. Its \name{ssh} host key on the cable is the same as on its Wi-Fi and \name{Tailscale} addresses, which confirms it.
+
+\subsection*{Step 2: the way the screen goes}
+
+\name{screensharingd} is the process on \name{AlfMAC5} that serves the screen, on port \texttt{5900}. \name{nettop} lists its connections with the interface each one uses, like the Network tab of Activity Monitor:
+
+\begin{pane}
+$ nettop -L 1 -n -m tcp -p screensharingd -J interface,bytes_out    # one snapshot
+\end{pane}
+\begin{cmdout}
+|!tcp4 100.x.x.x:5900<->100.y.y.y:64913,utun10,17917388,!|
+\end{cmdout}
+
+Both ends are \name{Tailscale} addresses, and \texttt{utun10} is \name{Tailscale}'s interface. \name{Tailscale} itself then takes the shortest way it knows:
+
+\begin{pane}
+$ tailscale status | grep alfmac3
+\end{pane}
+\begin{cmdout}
+100.y.y.y  alfmac3  alf@  macOS  |!active; direct 192.168.1.x:50403!|
+\end{cmdout}
+
+\texttt{192.168.1.x} is \name{AlfMAC3}'s Wi-Fi address, so the screen went \name{Tailscale}, Wi-Fi, \name{AlfMAC3}, and the cable carried none of it. \name{Tailscale} picks among the addresses each machine announces, and it leaves self-assigned ones out: in its source, \texttt{LocalAddresses()} keeps a \texttt{169.254} address only when a machine has no other, and drops \texttt{fe80::} addresses always \cite{tsnetmon}.
+
+\subsection*{Step 3: cable against Wi-Fi}
+
+\name{ping} times a round trip. To \name{AlfMAC3} over the cable, then over the Wi-Fi:
+
+\begin{pane}
+$ ping -c 5 169.254.32.252    # the cable
+\end{pane}
+\begin{cmdout}
+|!round-trip min/avg/max/stddev = 0.677/0.973/1.417/0.315 ms!|
+\end{cmdout}
+\begin{pane}
+$ ping -c 5 192.168.1.x    # the Wi-Fi
+\end{pane}
+\begin{cmdout}
+64 bytes from 192.168.1.x: icmp_seq=1 ttl=64 time=283.860 ms
+|!round-trip min/avg/max/stddev = 4.220/60.469/283.860/111.696 ms!|
+\end{cmdout}
+
+An answer takes about 1\,ms over the cable and 4--5\,ms over the Wi-Fi, where one took 284\,ms, the kind of spike that makes a shared screen stutter. For speed, \name{nc} listened on \name{AlfMAC3} and threw away what it got (\texttt{nc -d -l 5201 >/dev/null}), while \name{AlfMAC5} sent it zeros, which cost nothing to make, so the rate is the network's:
+
+\begin{pane}
+$ dd if=/dev/zero bs=1m count=2000 | nc 169.254.32.252 5201    # 2 GB over the cable
+\end{pane}
+\begin{cmdout}
+|!2097152000 bytes transferred in 6.012594 secs (348793216 bytes/sec)!|
+\end{cmdout}
+\begin{pane}
+$ dd if=/dev/zero bs=1m count=200 | nc 192.168.1.x 5201    # 200 MB over the Wi-Fi
+\end{pane}
+\begin{cmdout}
+|!209715200 bytes transferred in 11.646762 secs (18006309 bytes/sec)!|
+\end{cmdout}
+
+349\,MB/s against 18\,MB/s: the cable is about 19 times faster. One \name{nc} stream reached 2.8\,Gb/s of the link's 40\,Gb/s, and what limits it was not measured.
+
+\subsection*{Step 4: fixed addresses and names}
+
+A fixed address in one of the private ranges (\texttt{10.x}, \texttt{172.16--31.x}, \texttt{192.168.x}) stays put, and \name{Tailscale} announces it. The home Wi-Fi uses \texttt{192.168.1.x}, so the cable takes \texttt{192.168.0.x}. In it, \texttt{.0} names the network and \texttt{.255} reaches every machine at once, and \texttt{.5} and \texttt{.3} match the Macs' numbers. The cable leads nowhere else, so it gets no router.
+
+\begin{pane}
+$ sudo networksetup -setmanual "Thunderbolt Bridge" 192.168.0.5 255.255.255.0    # on AlfMAC5; 192.168.0.3 on AlfMAC3
+\end{pane}
+
+\name{/etc/hosts} is the Mac's own list of names, checked by every app before anything else. One line on each Mac names the other one's end of the cable:
+
+\begin{pane}
+$ printf '\n192.168.0.5\talfmac5-tb\n' | sudo tee -a /etc/hosts    # on AlfMAC3; alfmac3-tb and 192.168.0.3 on AlfMAC5
+\end{pane}
+
+The same list feeds Tab completion after \texttt{ssh}, on \name{AlfMAC5} through \name{fzf} and on \name{AlfMAC3} through \name{bash-completion}.
+
+\subsection*{Step 5: the firewall}
+
+\texttt{alfmac5-tb} answered \name{ssh} but not \name{Screen Sharing}. The Mac password alone guards \name{Screen Sharing}, so a \name{pf} rule on \name{AlfMAC5} lets port \texttt{5900} answer only the tailnet. One line before the block lets in whatever arrives through the cable, by interface rather than by address, so a café network that also uses \texttt{192.168.0.x} stays shut out:
+
+\begin{config}{/etc/pf.anchors/local.screensharing}
+table <tailnet> const { 100.64.0.0/10, fd7a:115c:a1e0::/48 }
+pass in quick on bridge0 proto tcp to any port 5900
+block in quick proto tcp from ! <tailnet> to any port 5900
+\end{config}
+
+\begin{pane}
+$ sudo pfctl -a com.apple/900.local.screensharing -f /etc/pf.anchors/local.screensharing    # load the new rule
+\end{pane}
+
+\begin{result}{The screen goes over the cable}
+On \name{AlfMAC3}, \name{Screen Sharing} to \texttt{alfmac5-tb} shows \name{AlfMAC5}'s screen over the cable, at about 1\,ms. \texttt{ssh alfmac5-tb} and \texttt{ssh alfmac3-tb} work both ways, and the Wi-Fi still finds port \texttt{5900} closed.
+\end{result}
+
 \begin{thebibliography}{TLCL}
   \bibitem[TLCL]{shotts} William E. Shotts Jr., \textit{The Linux Command Line}, 2nd ed., No Starch Press, 2016, free at \url{https://linuxcommand.org/tlcl.php}. \textit{Tunneling with SSH}, p.~229.
   \bibitem[Share]{tssharing} Tailscale, \textit{Sharing your nodes with other users}. \url{https://tailscale.com/kb/1084/sharing}
   \bibitem[Apps]{navapps} Navidrome, \textit{Apps \& players}. \url{https://www.navidrome.org/apps/}
   \bibitem[Funnel]{tsfunnel} Tailscale, \textit{Tailscale Funnel}. \url{https://tailscale.com/kb/1223/funnel}
   \bibitem[HTTPS]{tshttps} Tailscale, \textit{Enabling HTTPS}. \url{https://tailscale.com/kb/1153/enabling-https}
+  \bibitem[netmon]{tsnetmon} Tailscale, \textit{net/netmon/state.go}, function \texttt{LocalAddresses}. \url{https://github.com/tailscale/tailscale/blob/main/net/netmon/state.go}
   \bibitem[slskd]{slskdconf} slskd, \textit{Configuration}. \url{https://github.com/slskd/slskd/blob/master/docs/config.md}
 \end{thebibliography}
 
