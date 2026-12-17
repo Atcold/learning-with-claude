@@ -79,14 +79,18 @@ About 4–5 ms, with one answer at 284 ms. Spikes like this are what make a shar
 On AlfMAC3, nc listened on port 5201 and threw away what it got. On AlfMAC5, dd made a stream of zeros and nc sent it:
 |   AlfMAC3   `nc -d -l 5201 >/dev/null`
 |   AlfMAC5   `dd if=/dev/zero bs=1m count=2000 | nc 169.254.32.252 5201`
-dd counts the bytes and prints the rate when it ends. The zeros cost no work to make or to discard, so the rate is the network's.
+dd counts the bytes and prints the rate when it ends. It printed 349 MB/s on the cable and 18 MB/s on the Wi-Fi, but 349 MB/s is nc's own limit: a small Perl script sent 500 MB over the same cable at about 1,700 MB/s.
+iperf3 is made only to fill a link and time it. AlfMAC3 runs it as a server, and AlfMAC5 sends to it for five seconds:
+|   AlfMAC3   `iperf3 -s`
+|   AlfMAC5   `iperf3 -c alfmac3-tb -t 5`
+`-R` makes AlfMAC3 the sender.
 ---
 # 11 · The results
-|               cable          Wi-Fi
-|   delay       about 1 ms     about 4–5 ms, with spikes
-|   speed       349 MB/s       18 MB/s
-|               2.8 Gb/s       0.14 Gb/s
-The cable is about 19 times faster than Wi-Fi. One nc stream reached 2.8 Gb/s of the link's 40 Gb/s, and what limits it was not measured.
+|                      cable          Wi-Fi
+|   delay              about 1 ms     about 4–5 ms, with spikes
+|   AlfMAC5 → AlfMAC3  16.9 Gb/s      19.7 Mb/s
+|   AlfMAC3 → AlfMAC5  16.2 Gb/s      7.3 Mb/s
+The cable carries about 2 GB/s and is about 850 times faster than Wi-Fi. The Wi-Fi is slower from AlfMAC3, which is on the crowded 2.4 GHz band while AlfMAC5 is on 5 GHz.
 ---
 The fix
 Fixed addresses, names for them, and one firewall line.

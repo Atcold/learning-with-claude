@@ -526,7 +526,22 @@ $ dd if=/dev/zero bs=1m count=200 | nc 192.168.1.x 5201    # 200 MB over the Wi-
 |!209715200 bytes transferred in 11.646762 secs (18006309 bytes/sec)!|
 \end{cmdout}
 
-349\,MB/s against 18\,MB/s: the cable is about 19 times faster. One \name{nc} stream reached 2.8\,Gb/s of the link's 40\,Gb/s, and what limits it was not measured.
+349\,MB/s against 18\,MB/s makes the cable about 19 times faster, but on the cable that rate is \name{nc}'s own limit: a small \name{Perl} script sent 500\,MB over the same cable at about 1{,}700\,MB/s. \name{iperf3} is a tool made only to fill a link and time it. It is installed on both Macs with \name{Homebrew}, runs on \name{AlfMAC3} as a server (\texttt{iperf3 -s}), and \name{AlfMAC5} sends to it for five seconds:
+
+\begin{pane}
+$ iperf3 -c alfmac3-tb -t 5    # the cable
+\end{pane}
+\begin{cmdout}
+|![  6]   0.00-5.00   sec  9.83 GBytes  16.9 Gbits/sec    0            sender!|
+\end{cmdout}
+\begin{pane}
+$ iperf3 -c 192.168.1.x -t 5    # the Wi-Fi
+\end{pane}
+\begin{cmdout}
+|![  4]   0.00-5.00   sec  11.8 MBytes  19.7 Mbits/sec    3            sender!|
+\end{cmdout}
+
+The cable carries 16.9\,Gb/s, about 2.1\,GB/s, and the Wi-Fi 19.7\,Mb/s, about 2.5\,MB/s, so the cable is about 850 times faster. The column before \texttt{sender} counts the packets TCP had to send again. With \texttt{-R}, \name{AlfMAC3} sends instead: the cable gives 16.2\,Gb/s and the Wi-Fi 7.3\,Mb/s with 49 packets sent again, because \name{AlfMAC3} is on the crowded 2.4\,GHz band while \name{AlfMAC5} is on 5\,GHz.
 
 \subsection*{Step 4: fixed addresses and names}
 
