@@ -2,7 +2,7 @@
 
 Lessons Claude writes for me after we work through something together: what we did, in the order we did it, with every command, its exact output, and what it means. The goal is that next time I can do it myself.
 
-Each folder is one lesson.
+Each folder is one lesson. Things I build or fix, like the garden and the sealed pour adapter, live in [making-with-claude](https://github.com/Atcold/making-with-claude).
 
 - [HP Color LaserJet CP1215 on macOS](HP-CP1215/): CUPS, foomatic, Ghostscript.
 - [Can cims run a program?](cims-CGI/): static files, POST, CGI.
@@ -17,8 +17,6 @@ Each folder is one lesson.
 - [Self-hosting](self-hosting/): my music after Spotify, from exporting the playlists through Lidarr, Soularr, and slskd to Navidrome and Cassette, and what runs where on AlfDROID.
 - [Radio](radio/): eight stations in the Mac's terminal and on the iPhone, three minutes behind live from AlfDROID's tapes over HLS.
 - [Taskwarrior](taskwarrior/): who waits on whom, with one task list for both Macs, an owner for each task, PARA projects with lessons as `<project>.lesson`, and Tab completion.
-- [Garden](garden/): stepping stones on gravel between three raised beds, the drip pipe, where the rain goes, and measuring the ground's height with two poles and a board.
-- [Sealed pour adapter](soda-pour-adapter/): pouring sparkling water from an upside-down bottle that stays closed, with the section drawing, the parts to print, the parts to buy, and a 3D animation of the assembly.
 - [What is on Muse's machine?](muse-vm/): the folders of the Muse VM, their sizes, and the clones of my own repositories that live there.
 
 ## Building
