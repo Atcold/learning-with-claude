@@ -541,7 +541,24 @@ $ iperf3 -c 192.168.1.x -t 5    # the Wi-Fi
 |![  4]   0.00-5.00   sec  11.8 MBytes  19.7 Mbits/sec    3            sender!|
 \end{cmdout}
 
-The cable carries 16.9\,Gb/s, about 2.1\,GB/s, and the Wi-Fi 19.7\,Mb/s, about 2.5\,MB/s, so the cable is about 850 times faster. The column before \texttt{sender} counts the packets TCP had to send again. With \texttt{-R}, \name{AlfMAC3} sends instead: the cable gives 16.2\,Gb/s and the Wi-Fi 7.3\,Mb/s with 49 packets sent again, because \name{AlfMAC3} is on the crowded 2.4\,GHz band while \name{AlfMAC5} is on 5\,GHz.
+The cable carries 16.9\,Gb/s, about 2.1\,GB/s. The column before \texttt{sender} counts the packets TCP had to send again. With \texttt{-R}, \name{AlfMAC3} sends instead, and the cable gives 16.2\,Gb/s.
+
+The Wi-Fi rate jumps between 0 and 30\,Mb/s from one second to the next, so five seconds are too few to pin it down. Three minutes in each direction (\texttt{-t 180}) settle it:
+
+\begin{pane}
+$ iperf3 -c 192.168.1.x -t 180    # the Wi-Fi, AlfMAC5 sends
+\end{pane}
+\begin{cmdout}
+|![  4]   0.00-180.01 sec   309 MBytes  14.4 Mbits/sec  2066            sender!|
+\end{cmdout}
+\begin{pane}
+$ iperf3 -c 192.168.1.x -t 180 -R    # the Wi-Fi, AlfMAC3 sends
+\end{pane}
+\begin{cmdout}
+|![  4]   0.00-180.42 sec   178 MBytes  8.28 Mbits/sec  2080            sender!|
+\end{cmdout}
+
+The Wi-Fi carries 14.4\,Mb/s, about 1.8\,MB/s, when \name{AlfMAC5} sends, and 8.3\,Mb/s, about 1\,MB/s, when \name{AlfMAC3} sends, with about 2{,}000 packets sent again each way. \name{AlfMAC3} is on the crowded 2.4\,GHz band, shared with neighbours' networks and Bluetooth, while \name{AlfMAC5} is on 5\,GHz, so \name{AlfMAC3}'s own sending is the slower direction. The cable is about 1{,}000 to 2{,}000 times faster than the Wi-Fi.
 
 \subsection*{Step 4: fixed addresses and names}
 
