@@ -272,7 +272,7 @@ Host: 192.168.4.z
 
 \section{A shared machine: one service for a friend}
 
-\here[new section][New section 4: sharing one machine of the tailnet with someone outside it, with a diagram]Sharing lets a person outside my tailnet reach one of my machines, and nothing else. The friend needs a \name{Tailscale} account of their own. In the admin console, Machines, the machine's menu, Share, I either type their email or copy an invite link and send it. Once they accept, the machine appears in their tailnet under its full name, \texttt{alfdroid.tailnet-x.ts.net}, and they open its services like any of their own machines \cite{tssharing}. Sharing is available on every plan, the free one included.
+Sharing lets a person outside my tailnet reach one of my machines, and nothing else. The friend needs a \name{Tailscale} account of their own. In the admin console, Machines, the machine's menu, Share, I either type their email or copy an invite link and send it. Once they accept, the machine appears in their tailnet under its full name, \texttt{alfdroid.tailnet-x.ts.net}, and they open its services like any of their own machines \cite{tssharing}. Sharing is available on every plan, the free one included.
 
 \begin{center}
 \begin{tikzpicture}
@@ -317,7 +317,7 @@ Navidrome speaks the Subsonic protocol, an interface that many music apps unders
 
 \section{Funnel: a service on the open Internet}
 
-\here[new section][New section 5: Funnel, what it exposes and why a student called it unsafe, with a diagram]\name{Tailscale} Funnel publishes a service of one of my machines to the whole Internet, at \texttt{https://alfspark.tailnet-x.ts.net}. The visitors need no \name{Tailscale} account and no invite. A student told me Funnel is not safe. The diagram shows the path a visitor's request takes, and the box below it explains what that means for safety.
+\name{Tailscale} Funnel publishes a service of one of my machines to the whole Internet, at \texttt{https://alfspark.tailnet-x.ts.net}. The visitors need no \name{Tailscale} account and no invite. A student told me Funnel is not safe. The diagram shows the path a visitor's request takes, and the box below it explains what that means for safety.
 
 \begin{center}
 \begin{tikzpicture}
@@ -373,12 +373,31 @@ A service meant for people I know goes to them as a shared machine. Funnel suits
 
 \section{Cloudflare WARP next to Tailscale: one VPN slot}
 
-\here[new section][New section 6: Cloudflare WARP as a proxy beside Tailscale on AlfDROID, with a diagram]Cloudflare's free VPN, WARP, comes in the 1.1.1.1 app. On \name{AlfDROID} it would knock \name{Tailscale} off. Android gives its VPN to one app at a time, and \name{Tailscale} holds it as the always-on VPN, so turning WARP on takes \texttt{alfdroid} off the tailnet. WARP is built on WireGuard, the VPN protocol \name{Tailscale} also uses, and WireGuard can also run inside an ordinary program, with no VPN slot:
+Cloudflare is a US company that runs one of the largest networks on the Internet. Websites pay it to deliver their pages quickly and to shield them from attacks. WARP is Cloudflare's free VPN. A VPN sends a device's traffic through someone else's server, so the sites and people at the other end see that server's address instead of mine. On a phone, WARP comes as an app called 1.1.1.1.
+
+\begin{center}
+\begin{tikzpicture}
+  \node[font=\footnotesize\bfseries, anchor=east] at (-1.6,0) {Without a VPN};
+  \node[box=blue] (a1) at (0,0) {\name{AlfDROID}\\my home address};
+  \node[box=grey] (p1) at (10.4,0) {Soulseek user};
+  \draw[flow] (a1) -- node[lbl, align=center]{the user sees\\my home address} (p1);
+  \node[font=\footnotesize\bfseries, anchor=east] at (-1.6,-2.2) {Through WARP};
+  \node[box=blue] (a2) at (0,-2.2) {\name{AlfDROID}\\my home address};
+  \node[box=yellow] (w2) at (4.8,-2.2) {Cloudflare\\WARP server};
+  \node[box=grey] (p2) at (10.4,-2.2) {Soulseek user};
+  \draw[flow, double, very thick] (a2) -- node[lbl, align=center]{encrypted\\tunnel} (w2);
+  \draw[flow] (w2) -- node[lbl, align=center]{the user sees\\Cloudflare's address} (p2);
+\end{tikzpicture}
+\end{center}
+
+Android lets only one app at a time be the phone's VPN. On \name{AlfDROID} that app is \name{Tailscale}, which keeps the phone on my tailnet. If I switched WARP on, it would take that place, and \texttt{alfdroid} would drop off the tailnet.
+
+WARP's tunnel uses WireGuard, a set of rules for building an encrypted tunnel between two machines, which \name{Tailscale} also uses. Any program that speaks WireGuard can open the tunnel, so two small programs give me WARP without the app, and \name{Tailscale} keeps its place.
 
 \begin{compactitemize}
-  \item \name{wgcf} registers a free WARP account and writes its WireGuard profile, \name{wgcf-profile.conf}. It runs once, on any machine.
-  \item \name{wireproxy} opens that WireGuard tunnel inside its own process and offers it on the loopback as a SOCKS5 proxy. SOCKS5 is a protocol through which a program asks a proxy to make its connections for it.
-  \item Only a program told to use the proxy goes through WARP. Here that program is \name{slskd}, the Soulseek client, and everything else keeps its normal path.
+  \item \name{wgcf}, for WireGuard and Cloudflare, signs up for a free WARP account and saves the account's connection details in a file, \name{wgcf-profile.conf}. I run it once.
+  \item \name{wireproxy} reads that file and opens the connection to Cloudflare by itself, as an ordinary program. It then waits on the phone for programs that want to use it. Such a waiting go-between is called a proxy, and SOCKS5 is the language a program uses to talk to it.
+  \item Only a program that is told to use \name{wireproxy} goes through WARP. Here that program is \name{slskd}, the Soulseek client. Every other program on the phone keeps its normal path.
 \end{compactitemize}
 
 \begin{center}
@@ -431,7 +450,14 @@ soulseek:
 \end{config}
 
 \begin{insight}{What WARP gives up}
-Soulseek peers see a Cloudflare address in place of my home's. WARP forwards no ports, though, so a peer cannot connect in to \name{slskd}, the red arrow in the drawing. Only one side of a pair has to accept the call, so I still reach every peer with an open port. With the rest the connection fails, and \name{slskd}'s documentation lists what that costs: “poor search results and the inability to browse or retrieve user information for some users” \cite{slskdconf}.
+A connection between two Soulseek users works like a phone call: one side calls, and the other has to accept. Most home users can call out but cannot accept, because their router blocks incoming connections unless a port is forwarded to them. Once the call is up, files flow in either direction.
+
+\begin{compactitemize}
+  \item With a forwarded port, I can accept calls. I call the users who accept calls, and the users who cannot accept call me, so I connect with everyone.
+  \item Through WARP, I can only call out, because Cloudflare forwards no ports. That is the red arrow in the drawing. I connect with the users who accept calls, and with the rest neither side can start the call.
+\end{compactitemize}
+
+\name{slskd}'s documentation lists what the missing calls cost: “poor search results and the inability to browse or retrieve user information for some users” \cite{slskdconf}.
 \end{insight}
 
 \begin{result}{The VPN slot stays with Tailscale}

@@ -1,0 +1,71 @@
+@ machine: AlfSPARK, AlfDROID, AlfMAC5
+@ program: wireproxy, wgcf, slskd, slsk-fetch, Navidrome, Tailscale, curl, systemd
+@ port: 25344, 5030, 4533
+@ file: wgcf-profile.conf, wireproxy.conf
+| WARP on AlfSPARK
+How slskd's downloads will hide my home address
+---
+# 1 · Soulseek
+People share music from their own computers.
+| AlfSPARK ──────────────────────────▶ Soulseek user
+| the user sees my home address
+---
+# 2 · WARP
+Cloudflare runs one of the largest networks on the internet.
+WARP is its free VPN, which hides my address.
+| AlfSPARK ══ tunnel ══▶ Cloudflare ──▶ Soulseek user
+| the user sees Cloudflare's address
+---
+# 3 · Who calls whom
+A transfer is a phone call: one side calls, the other must accept.
+Most users can call out but not accept, unless they forward a port.
+| forwarded port   I call them, or they call me: everyone
+| through WARP     I call them only: users who accept calls
+---
+# 4 · The account
+WireGuard: the tunnel rules that WARP and Tailscale share.
+wgcf (WireGuard + Cloudflare) signed up for WARP once, on AlfMAC5, and wrote wgcf-profile.conf.
+That profile, copied to AlfSPARK, is what wireproxy reads.
+$@AlfSPARK ls -l ~/.config/wireproxy  # the two files wireproxy needs
+---
+# 5 · The proxy's settings
+wireproxy reads the profile and opens the tunnel to Cloudflare by itself.
+It then waits on port 25344 for programs that want to use the tunnel.
+Only programs told to use that port go through WARP; everything else on AlfSPARK keeps its normal path.
+$@AlfSPARK cat ~/.config/wireproxy/wireproxy.conf  # the profile, and the port it listens on
+---
+# 6 · Is it running?
+wireproxy runs as a systemd user service, so it starts again after a reboot.
+$@AlfSPARK systemctl --user status wireproxy --no-pager | head -3  # the running proxy
+---
+# 7 · Without the proxy
+Cloudflare's trace page reports the country it sees and whether the request came through WARP.
+First, a plain request, the way slskd would go today.
+$@AlfSPARK curl -s https://www.cloudflare.com/cdn-cgi/trace | grep -E "^(loc|warp)="  # AlfSPARK on its own
+> warp=off: Cloudflare sees my home connection.
+---
+# 8 · Through the proxy
+The same request, sent through wireproxy on port 25344.
+$@AlfSPARK curl -s --socks5-hostname 127.0.0.1:25344 https://www.cloudflare.com/cdn-cgi/trace | grep -E "^(loc|warp)="  # through WARP
+> warp=on: the request left from Cloudflare, so the other side sees Cloudflare's address.
+---
+# 9 · Why not AlfDROID
+AlfDROID is at NYU, and NYU's network drops WARP's traffic.
+wireproxy there sent its opening handshake every five seconds, and nothing answered, on ports 2408 and 4500.
+AlfSPARK is at home, where the same profile connects at once.
+---
+# 10 · slskd behind the proxy
+slskd runs in Docker on AlfSPARK's own network, so it reaches port 25344.
+Its web page is on port 5030.
+$@AlfSPARK ss -tnp | grep slskd  # its one connection: to wireproxy
+> Every Soulseek byte goes through WARP.
+---
+# 11 · slsk-fetch
+A script searches each song of a list and queues the best file.
+FLAC first, then a free slot, then the fastest user.
+$@AlfSPARK tail -3 ~/.local/state/slsk-fetch/results.csv  # the latest outcomes
+---
+# 12 · Navidrome
+Navidrome serves the downloads on port 4533.
+slsk-fetch writes Shazam salsa.m3u, which Navidrome shows as a playlist.
+$@AlfSPARK systemctl --user list-timers slsk-fetch.timer --no-pager  # the hourly refresh
