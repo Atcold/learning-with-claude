@@ -5,7 +5,7 @@
 
 \usepackage{alfdoc}
 \usepackage{simpleicons}  % the stack's logos
-\usetikzlibrary{positioning}
+\usetikzlibrary{positioning,calc}
 
 % Recorded output is terminal output: Menlo keeps the look honest and carries the
 % glyphs Latin Modern Mono lacks (✓ U+2713, the block art U+2580/84/88, ← and …).
@@ -234,6 +234,33 @@ $ adb shell settings put global auto_time 1 # set the clock from the network
 
 The last line came from a commit that \texttt{git lg} on the phone listed as made ‘in the future’. The phone's automatic time was off, and its clock ran half a minute behind the Mac's, so a commit made on the Mac seconds earlier was still ahead of the phone's clock. With network time on, both clocks read the same.
 
+\section*{When the Wi-Fi drops the phone}
+
+On Mon 21 Dec, on NYU's Wi-Fi, the phone stopped answering, and it came back only when someone at the office restarted it at 11:26. Its kernel keeps the log of the previous boot in memory that survives a restart, in \texttt{/sys/fs/pstore}, and that log showed what happened.
+
+A Wi-Fi link has two ends, the access point, which is the antenna on the ceiling, and the phone, and each end keeps its own record that the two are connected. A deauthentication frame, or deauth, is the access point telling the phone that it has dropped it and that the phone should connect again. From 7:01 to 7:18 the access point sent the phone 518 of them, one every 1.6 seconds, and the phone threw every one away:
+
+\begin{center}
+\begin{tikzpicture}[font=\small, >=stealth]
+  \node[draw=blue, very thick, rounded corners, minimum width=2.6cm, minimum height=0.8cm] (ap) at (0,0) {access point};
+  \node[draw=orange, very thick, rounded corners, minimum width=2.6cm, minimum height=0.8cm] (ph) at (7,0) {\name{AlfDROID}};
+  \draw[blue, thick] (ap.south) -- (0,-3.5);
+  \draw[orange, thick] (ph.south) -- (7,-3.5);
+  \foreach \y/\t in {-0.9/7:01:01, -1.5/7:01:03, -2.9/7:18:49} {
+    \draw[->, thick, red] (0,\y) -- node[above, black] {deauth, unsigned} (7,\y);
+    \node[left] at (0,\y) {\t};
+    \node[right] at (7,\y) {thrown away};
+  }
+  \node at (3.5,-2.05) {\ldots\ 518 frames in all \ldots};
+  \node[below] at (0,-3.5) {record: not connected};
+  \node[below] at (7,-3.5) {record: still connected};
+\end{tikzpicture}
+\end{center}
+
+Anyone nearby can forge a deauth frame and knock a device off a Wi-Fi network. The 802.11w standard, protected management frames, stops that~\cite{pmf}. Under it, the phone accepts a deauth only when it carries a signature made with the key that the two ends share. These arrived unsigned, so the phone took them for forgeries. My reading of why they were unsigned is that the access point had already dropped the phone, and with it the shared key, so it could no longer sign anything for it. The two records now disagreed. The phone kept sending over a link that the access point no longer had, so nothing reached it, and it never started a fresh connection, because by its own record it was still connected. At 9:20 the phone tried the Wi-Fi again, and after that the log stays almost silent until the restart. Whether that attempt worked is unknown, because the restart cleared the logs that would show it.
+
+A small boot script, \texttt{Termux/boot/net-watchdog} in my settings, now looks after this. Every minute it opens a connection to \name{Tailscale}'s server. After three misses in a row it turns the Wi-Fi off and on through \texttt{su}, which throws away the phone's stale record and makes it connect from scratch, with a new key. After twenty misses it restarts the phone, but only once the phone has been up for half an hour, so an outage of the whole building cannot keep it restarting. Every miss, reset, and recovery goes into \texttt{\textasciitilde/.local/share/net-watchdog.log} with its time, so the next outage leaves its own record.
+
 \section*{Rooting}
 
 The phone was rooted on Tue 1 Dec. Unlocking the bootloader erases everything on it, so the backup came first. \texttt{adb pull} copied the shared storage, the folders every app can see, such as \texttt{DCIM}, \texttt{Pictures}, \texttt{Download}, and \texttt{Music}, 12 GB in all, to \name{AlfMAC4}, together with \name{Termux}'s home folder as one archive and the list of the 58 apps installed. The camera roll was already on my 2 TB drive, so the photos needed only a check against it.
@@ -346,6 +373,7 @@ The phone already runs a homepage, the radio, \name{Cucina}, and an SSH tunnel, 
   \bibitem[gog]{gog} openclaw, \textit{gogcli}. \url{https://github.com/openclaw/gogcli}
   \bibitem[access]{access} Linux man-pages, \textit{access(2)}, with \texttt{faccessat} and \texttt{faccessat2}. \url{https://man7.org/linux/man-pages/man2/access.2.html}
   \bibitem[Seccomp]{seccomp} Android Developers Blog, \textit{Seccomp filter in Android O}, 2017. \url{https://android-developers.googleblog.com/2017/07/seccomp-filter-in-android-o.html}
+  \bibitem[PMF]{pmf} Wikipedia, \textit{IEEE 802.11w-2009}. \url{https://en.wikipedia.org/wiki/IEEE_802.11w-2009}
   \bibitem[Magisk]{magisk} topjohnwu, \textit{Magisk}. \url{https://github.com/topjohnwu/Magisk}
 \end{thebibliography}
 
