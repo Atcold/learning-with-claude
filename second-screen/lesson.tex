@@ -110,13 +110,15 @@ No pixel count puts 1920 points on exactly 2880 pixels, so a same-sized screen o
   \item \textbf{1.5}: \name{Deskreen} shrinks the picture while capturing and sends 2880~×~1800, which \name{AlfMAC3} shows pixel for pixel.
 \end{itemize}
 
+A third path, which the section \textit{A better shrink} explains, captures all 3840~×~2400 pixels like scale 2 and sends 2880~×~1800 like scale 1.5, with the shrinking done on \name{AlfMAC5} by a better filter.
+
 \begin{figure}[ht]
 \centering
 \begin{tikzpicture}[font=\small,
   box/.style={draw, thick, rounded corners=3pt, align=center, inner sep=4pt, minimum height=1.1cm, minimum width=3.8cm},
   lab/.style={font=\scriptsize, above, align=center}]
   % Three columns on a grid: source, the shrinking step or the cable, the panel
-  \foreach \y/\s in {0/2, -2/1.5} \node[font=\bfseries, anchor=east] at (-2.1,\y) {\s};
+  \foreach \y/\s in {0/2, -2/1.5, -4/2\,→\,1.5} \node[font=\bfseries, anchor=east] at (-2.1,\y) {\s};
   % Scale 2: the cable carries every pixel, and Safari shrinks
   \node[box, draw=blue] (s1) at (0,0) {virtual screen\\ \scriptsize 3840 × 2400};
   \node[box, draw=orange] (v1) at (5.8,0) {Safari shrinks\\ \scriptsize on \name{AlfMAC3}};
@@ -129,8 +131,14 @@ No pixel count puts 1920 points on exactly 2880 pixels, so a same-sized screen o
   \node[box, draw=aqua] (p2) at (11.6,-2) {\name{AlfMAC3}'s panel\\ \scriptsize 2880 × 1800};
   \draw[->] (s2) -- (c2);
   \draw[->] (c2) -- node[lab] {cable\\ 2880 × 1800} (p2);
+  % Capture at 2, send at 1.5: a canvas on AlfMAC5's GPU shrinks with the high-quality filter
+  \node[box, draw=blue] (s3) at (0,-4) {virtual screen\\ \scriptsize 3840 × 2400};
+  \node[box, draw=green] (c3) at (5.8,-4) {a canvas shrinks\\ \scriptsize on \name{AlfMAC5}'s GPU};
+  \node[box, draw=aqua] (p3) at (11.6,-4) {\name{AlfMAC3}'s panel\\ \scriptsize 2880 × 1800};
+  \draw[->] (s3) -- node[lab] {captured\\ 3840 × 2400} (c3);
+  \draw[->] (c3) -- node[lab] {cable\\ 2880 × 1800} (p3);
 \end{tikzpicture}
-\caption{The two capture scales. Both end at 2880 × 1800 on \name{AlfMAC3}'s panel; the arrow over the cable carries 78\,\% more pixels at 2.}
+\caption{The three paths. All end at 2880 × 1800 on \name{AlfMAC3}'s panel. At 2 the cable carries 78\,\% more pixels; the other two differ in the filter that shrinks the picture on \name{AlfMAC5}.}
 \label{fig:paths}
 \end{figure}
 
@@ -214,12 +222,45 @@ Two questions stay open. In the profile, scale 2 kept up without a line forming,
 \label{fig:crops}
 \end{figure}
 
+\section*{A better shrink}
+
+Scale 1.5 keeps up, and its text is softer, because of the filter that shrinks the picture. \name{Deskreen} asks Chromium, the browser engine inside Electron, for a 2880-pixel capture of a 3840-pixel screen, and Chromium shrinks each frame with its fast filter. A filter decides how the colours of several source pixels blend into one output pixel. A fast one looks at few neighbours and lets fine detail turn into grey or into false patterns. A high-quality one, such as Lanczos, weighs more neighbours and keeps the detail the output grid can hold.
+
+The patch now separates the two steps with a second setting, \texttt{SEND\_SCALE}. \name{Deskreen} captures at \texttt{CAPTURE\_SCALE}, 2, so every pixel arrives. A hidden canvas, sized to \texttt{SEND\_SCALE}, 1.5, redraws each frame as it arrives with the canvas's \texttt{imageSmoothingQuality = "high"} filter, which runs on \name{AlfMAC5}'s GPU, and \name{Deskreen} streams the canvas in place of the capture. \name{AlfMAC3} still receives 2880~×~1800, so its work and its delay stay those of scale 1.5: 54\,ms of wait on average, 61\,ms at most, against 146\,ms before.
+
+\subsection*{The test}
+
+A test page, \name{test.html}, filled the virtual screen with a paragraph at six sizes from 10 to 16 points in the top half and seven stripe bands in the bottom half, with periods of 3 to 16 pixels, which become 2.25 to 12 pixels after the shrink. With the page still, the frame \name{AlfMAC3} received was saved under each pipeline, together with \name{AlfMAC5}'s own screenshot. The reference is that screenshot shrunk to 2880~×~1800 with Lanczos in \name{Pillow}, Python's imaging library. A script, \name{sharpness.py}, scored each received frame against it in two ways:
+
+\begin{itemize}[nosep]
+  \item \textbf{Text PSNR}, the peak signal-to-noise ratio over the text: $10 \log_{10}(255^2 / \text{mean squared error})$, in decibels. A higher value is closer to the reference, and 3\,dB more means half the error.
+  \item \textbf{Stripes kept}, the strength of each band's stripe frequency in a Fourier transform of its rows, divided by the same in the reference. A value of 100\,\% keeps all of the reference's detail.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrrrrrrr@{}}
+  \toprule
+  & & \multicolumn{7}{c}{stripes kept, by period after the shrink} \\
+  \cmidrule(l){3-9}
+  Shrink & text PSNR & 2.25 & 3 & 3.75 & 4.5 & 6 & 9 & 12\,px \\
+  \midrule
+  Chromium, scale 1.5 & 30.8\,dB & 35\,\% & 63\,\% & 75\,\% & 82\,\% & 83\,\% & 96\,\% & 95\,\% \\
+  canvas, 2 → 1.5 & 39.0\,dB & 104\,\% & 100\,\% & 101\,\% & 105\,\% & 103\,\% & 102\,\% & 101\,\% \\
+  \bottomrule
+\end{tabular}
+\caption{The two shrinks against Lanczos, on the same still page.}
+\label{tab:shrink}
+\end{table}
+
+The canvas shrink matches the reference: its text scores 8\,dB higher, which means a seventh of Chromium's squared error, and it keeps every stripe band. Chromium's shrink loses two thirds of the finest stripes and a fifth of the middle ones, which is the softness the eye saw at scale 1.5. The test measured received frames, so the last step, Safari putting a 2880-pixel frame on a 2880-pixel panel, is unmeasured, and it copies pixels one to one. \name{AlfMAC5}'s cost for the canvas is the next thing to profile.
+
 \section*{The decisions}
 
-\begin{result}{AlfMAC3 shows a same-sized screen that keeps up, with slightly softer text}
+\begin{result}{AlfMAC3 shows a same-sized, sharp screen that keeps up}
 \begin{enumerate}[nosep]
   \item The virtual screen stays at 3840~×~2400 pixels, looking like 1920~×~1200 points, so things are the same size on both Macs, 147 and 150 points per inch.
-  \item \texttt{CAPTURE\_SCALE} is 1.5, so the stream arrives at 2880~×~1800, \name{AlfMAC3}'s own pixels. The screen keeps up with the mouse, and \name{AlfMAC3}'s Safari uses half the CPU it needs at scale 2. The text is slightly softer, because \name{Deskreen} does the shrinking.
+  \item \texttt{CAPTURE\_SCALE} is 2 and \texttt{SEND\_SCALE} is 1.5. \name{Deskreen} captures every pixel, shrinks them on \name{AlfMAC5}'s GPU with the high-quality filter, and sends 2880~×~1800, \name{AlfMAC3}'s own pixels. The text matches a Lanczos shrink, and the screen keeps up with the mouse.
   \item The stream goes over the Thunderbolt cable, to \name{alfmac5-tb}.
   \item The patch lives in \name{Scripts/deskreen-patch} in the settings repo and works for any pair of Macs, and \name{\textasciitilde/Dropbox/Apps/Deskreen/config} holds mine. \texttt{build.sh <config>} rebuilds \name{Deskreen} from the installer \name{Homebrew} keeps in its cache and signs it with the ``Deskreen local'' identity, so the Screen Recording permission survives every rebuild. After a \texttt{brew upgrade}, it runs again.
 \end{enumerate}
