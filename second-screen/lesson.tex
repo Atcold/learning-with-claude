@@ -1,0 +1,231 @@
+% Lesson: AlfMAC3 as a second screen for AlfMAC5, with pixels and points, the profile, and the decisions.
+% Compile with:  latexmk  (settings in .latexmkrc)
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{alfdoc}
+\usetikzlibrary{positioning,calc,fit}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+\newtcolorbox{result}[1]{enhanced, breakable, colback=green!22, colframe=green!50!black,
+  colbacktitle=green!60, coltitle=black, title={\emo{check mark button}\ #1}, fonttitle=\bfseries, boxrule=1pt, arc=2pt}
+
+\title{\emo{desktop computer}\ \name{AlfMAC3} as a second screen\\[0.3em]
+  \large Pixels and points, a virtual screen, and what the stream costs}
+\author{Lesson for Alf, written by Claude}
+\date{Mon 21 Dec 2026}
+
+\begin{document}
+\maketitle
+
+\section*{What it is}
+
+\name{AlfMAC3}, the 15-inch MacBook Pro from 2017, works as a second screen for \name{AlfMAC5}, the MacBook Air. \name{AlfMAC5} runs a virtual screen, a display that exists only in software, made by \name{BetterDisplay}. \name{Deskreen}, an Electron app on \name{AlfMAC5}, captures that screen and streams it as video to Safari on \name{AlfMAC3}, which shows it in full screen. The stream travels over the Thunderbolt cable between the two Macs: Safari opens \texttt{http://alfmac5-tb:3131/<room>}, and \name{alfmac5-tb} is \name{AlfMAC5}'s address on the cable, \texttt{192.168.0.5}.
+
+macOS's own Screen Sharing reaches \name{AlfMAC5} over the same cable, but its High Performance mode, the one built for a second screen, needs Apple silicon on both Macs. \name{AlfMAC3} has an Intel processor, so it gets the standard mode, whose mouse lags.
+
+Most of this lesson explains two units, pixels and points, because every decision about sharpness and cost comes from how they relate.
+
+\section*{Pixels and points}
+
+A \textbf{pixel} is one dot of the panel. A panel has a fixed grid of them: \name{AlfMAC3}'s has 2880 across and 1800 down, about 5.2 million, and nothing can change that.
+
+A \textbf{point} is the unit in which macOS sizes everything on screen: text, windows, icons, and the menu bar. The name comes from print, where a point is 1/72 of an inch. A menu-bar label, for example, is 13 points tall. Apps lay themselves out in points, and macOS turns points into pixels when it draws~\cite{apple-hidpi}:
+
+\begin{itemize}[nosep]
+  \item On an older, non-Retina screen, one point is one pixel.
+  \item On a Retina screen, one point is a square of 2~×~2 pixels.
+\end{itemize}
+
+Retina is Apple's name for its dense screens. The claim behind the name is that at a normal viewing distance the eye's retina cannot make out the single pixels. A 13-point label is the same size on both kinds of screen, and on Retina it is drawn with four times as many pixels, so its edges are sharp, as \cref{fig:point} shows.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small]
+  % One point on a 1× screen: a single pixel
+  \draw[thick, fill=blue!40] (0,0) rectangle (1,1);
+  \node[below, align=center] at (0.5,-0.15) {1× screen\\ \scriptsize 1 point = 1 pixel};
+  % One point on a Retina screen: 2 × 2 pixels
+  \begin{scope}[xshift=3cm]
+    \foreach \x in {0,0.5} \foreach \y in {0,0.5}
+      \draw[thick, fill=blue!40] (\x,\y) rectangle ++(0.5,0.5);
+    \node[below, align=center] at (0.5,-0.15) {Retina screen\\ \scriptsize 1 point = 2 × 2 pixels};
+  \end{scope}
+\end{tikzpicture}
+\caption{One point, the same size on both screens, drawn with one pixel or with four.}
+\label{fig:point}
+\end{figure}
+
+Every major system works the same way under its own name. Windows lays out in device-independent pixels, each 1/96 of an inch, and multiplies by the scaling percentage in its display settings~\cite{ms-dpi}. Android uses the dp, one pixel on a 160-dpi screen and more on denser ones~\cite{android-dp}. On the web, a CSS pixel is 1/96 of an inch~\cite{css-px}, so on a Retina Mac one CSS pixel covers 2~×~2 real ones.
+
+\subsection*{The ``looks like'' size}
+
+System Settings, under Displays, offers several sizes for a Retina screen, each labelled ``looks like'' a number such as 1440~×~900. That number is in points: it is how many points fit across and down the screen. The panel's pixels stay the same, so a bigger ``looks like'' number fits more on the screen and draws everything smaller.
+
+macOS draws only at 1 or 2 pixels per point. At 1.5, a line one point wide would land on one and a half pixels and come out blurred, and apps and icons are made for exactly 1× or 2×. So when the ``looks like'' size does not fit the panel at exactly 2 pixels per point, macOS takes a detour~\cite{apple-hidpi}:
+
+\begin{enumerate}[nosep]
+  \item It draws the whole screen at 2 pixels per point, which keeps every line sharp.
+  \item It shrinks that picture to the panel's pixels with a smooth filter.
+\end{enumerate}
+
+\name{AlfMAC5} does this to itself all day. Its panel has 2560~×~1664 pixels and is set to look like 1710~×~1112, so macOS draws 3420~×~2224 pixels and shrinks them to 2560, to three quarters.
+
+\subsection*{How big things look}
+
+How big a 13-point label looks on the glass depends on how many points fit in each inch of it. \Cref{tab:screens} lists the three screens.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrr@{}}
+  \toprule
+  & \name{AlfMAC5} & \name{AlfMAC3} & virtual screen \\
+  \midrule
+  Model & MacBook Air, 13-inch, M3 & MacBook Pro, 15-inch, 2017 & \name{BetterDisplay} \\
+  Panel, pixels & 2560 × 1664 & 2880 × 1800 & 3840 × 2400 \\
+  Looks like, points & 1710 × 1112 & & 1920 × 1200 \\
+  Glass width & 11.4 in & 13.1 in & \\
+  Points per inch & 150 & & 147 on \name{AlfMAC3} \\
+  \bottomrule
+\end{tabular}
+\caption{The three screens. The glass width is the panel's pixels divided by Apple's density, 224 pixels per inch for the Air and 220 for the Pro.}
+\label{tab:screens}
+\end{table}
+
+The virtual screen has no glass, so its pixel count is a number chosen in \name{BetterDisplay}, and at 2 pixels per point that number fixes its ``looks like'' size. Shown on \name{AlfMAC3}'s 13.1-inch-wide panel, its 1920 points come to 147 per inch, within 2\,\% of \name{AlfMAC5}'s 150. Text and windows are the same size on both Macs. The other choices for the virtual screen trade that away:
+
+\begin{itemize}[nosep]
+  \item \textbf{2880~×~1800 at 2×} looks like 1440~×~900: every pixel lands on one of \name{AlfMAC3}'s, and everything is 25\,\% bigger than on \name{AlfMAC5}.
+  \item \textbf{2880~×~1800 at 1×} looks like 2880~×~1800: everything is half the size.
+\end{itemize}
+
+No pixel count puts 1920 points on exactly 2880 pixels, so a same-sized screen on \name{AlfMAC3} has 3840~×~2400 pixels, and somewhere along the way they shrink to 2880~×~1800, the same three quarters that \name{AlfMAC5} applies to its own screen.
+
+\section*{Where the shrinking happens}
+
+\name{Deskreen} captures at the screen's point size unless told otherwise, so out of the box it sent 1920~×~1200, and \name{AlfMAC3} stretched that back up to fill its panel. That was the original blur. The patch in \name{Scripts/deskreen-patch} multiplies the capture size by a setting, \texttt{CAPTURE\_SCALE} in \name{\textasciitilde/Dropbox/Apps/Deskreen/config}, and two values make sense, as \cref{fig:paths} shows:
+
+\begin{itemize}[nosep]
+  \item \textbf{2}: \name{Deskreen} sends all 3840~×~2400 pixels, and Safari on \name{AlfMAC3} shrinks them to the panel.
+  \item \textbf{1.5}: \name{Deskreen} shrinks the picture while capturing and sends 2880~×~1800, which \name{AlfMAC3} shows pixel for pixel.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw, thick, rounded corners=3pt, align=center, inner sep=4pt, minimum height=1.1cm, minimum width=3.8cm},
+  lab/.style={font=\scriptsize, above, align=center}]
+  % Three columns on a grid: source, the shrinking step or the cable, the panel
+  \foreach \y/\s in {0/2, -2/1.5} \node[font=\bfseries, anchor=east] at (-2.1,\y) {\s};
+  % Scale 2: the cable carries every pixel, and Safari shrinks
+  \node[box, draw=blue] (s1) at (0,0) {virtual screen\\ \scriptsize 3840 × 2400};
+  \node[box, draw=orange] (v1) at (5.8,0) {Safari shrinks\\ \scriptsize on \name{AlfMAC3}};
+  \node[box, draw=aqua] (p1) at (11.6,0) {\name{AlfMAC3}'s panel\\ \scriptsize 2880 × 1800};
+  \draw[->] (s1) -- node[lab] {cable\\ 3840 × 2400} (v1);
+  \draw[->] (v1) -- (p1);
+  % Scale 1.5: Deskreen shrinks, and the cable carries the panel's pixels
+  \node[box, draw=blue] (s2) at (0,-2) {virtual screen\\ \scriptsize 3840 × 2400};
+  \node[box, draw=orange] (c2) at (5.8,-2) {\name{Deskreen} shrinks\\ \scriptsize on \name{AlfMAC5}};
+  \node[box, draw=aqua] (p2) at (11.6,-2) {\name{AlfMAC3}'s panel\\ \scriptsize 2880 × 1800};
+  \draw[->] (s2) -- (c2);
+  \draw[->] (c2) -- node[lab] {cable\\ 2880 × 1800} (p2);
+\end{tikzpicture}
+\caption{The two capture scales. Both end at 2880 × 1800 on \name{AlfMAC3}'s panel; the arrow over the cable carries 78\,\% more pixels at 2.}
+\label{fig:paths}
+\end{figure}
+
+\section*{The profile}
+
+\name{AlfMAC5} streamed to \name{AlfMAC3} at each scale in two cases, a still screen and a moving one, with Safari on \name{AlfMAC3} in full screen. For the moving case, a test page, \name{motion.html}, filled the virtual screen with four rotating squares in Set3 colours and a line of text that changed on every frame. A script, \name{profile.sh} in \name{\textasciitilde/Work/Scratch/deskreen-profile}, sampled both Macs at once for 30 seconds:
+
+\begin{itemize}[nosep]
+  \item \texttt{top} on each Mac, every 2 seconds, gives each process's CPU, memory, and energy. A process at 100\,\% keeps one core busy, and each Mac has 8.
+  \item \texttt{ioreg}, every 2 seconds, gives the GPU's \textit{Device Utilization \%}.
+  \item In Safari on \name{AlfMAC3}, \texttt{requestVideoFrameCallback} runs once for each frame Safari displays. Its details include \texttt{presentedFrames}, a running count that names each frame, and \texttt{processingDuration}, the time Safari spent decoding and preparing that frame. The script counts the distinct frames and averages the time, inside a function of its own so that each run counts only its own frames.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+  \toprule
+  & \multicolumn{2}{c}{still screen} & \multicolumn{2}{c}{moving screen} \\
+  \cmidrule(lr){2-3}\cmidrule(l){4-5}
+  \texttt{CAPTURE\_SCALE} & 2 & 1.5 & 2 & 1.5 \\
+  Stream, pixels & 3840 × 2400 & 2880 × 1800 & 3840 × 2400 & 2880 × 1800 \\
+  \midrule
+  \name{AlfMAC5}: \name{Deskreen} CPU & 88\,\% & 69\,\% & 105\,\% & 75\,\% \\
+  \name{AlfMAC5}: WindowServer CPU & 43\,\% & 43\,\% & 47\,\% & 47\,\% \\
+  \name{AlfMAC5}: GPU & 26\,\% & 36\,\% & 31\,\% & 40\,\% \\
+  \name{AlfMAC5}: \name{Deskreen} memory & 536\,MB & 381\,MB & 525\,MB & 405\,MB \\
+  \midrule
+  \name{AlfMAC3}: Safari CPU & 175\,\% & 81\,\% & 180\,\% & 118\,\% \\
+  \name{AlfMAC3}: GPU & 27\,\% & 25\,\% & 22\,\% & 27\,\% \\
+  \name{AlfMAC3}: Safari memory & 1385\,MB & 1283\,MB & 1371\,MB & 1294\,MB \\
+  \name{AlfMAC3}: frames per second & 56 & 56 & 46 & 56 \\
+  \name{AlfMAC3}: ms per frame & 16.3 & 6.6 & 21.5 & 10.9 \\
+  \name{AlfMAC3}: dropped frames & 0 & 0 & 0 & 0 \\
+  \bottomrule
+\end{tabular}
+\caption{Means over 30 seconds on Mon 21 Dec, one run per case. The test page itself took 24\,\% of a core on \name{AlfMAC5} in the moving case.}
+\label{tab:profile}
+\end{table}
+
+At scale 1.5, \name{AlfMAC3}'s Safari works half as hard on a still screen and a third less on a moving one, spends half the time on each frame, and keeps up at 56 frames per second when the screen moves, where scale 2 falls to 46. \name{AlfMAC5}'s \name{Deskreen} also uses a quarter less CPU and 140\,MB less memory, and its GPU rises by about 10 points, because the GPU now does the shrinking. \name{Deskreen} sends frames at a steady rate even when nothing on the screen changes, so the still screen costs nearly as much as the moving one.
+
+\subsection*{Sharpness}
+
+The profile measures cost. To compare sharpness, the same line of \name{Navidrome}'s playlist was taken three times, as \cref{fig:crops} shows: from \name{AlfMAC5}'s virtual screen, shrunk to 2880 pixels by macOS, as the reference; from the frame \name{AlfMAC3} received at scale 1.5; and from the frame it received at scale 2, shrunk to 2880 pixels in Safari with its high-quality filter, as Safari does for the panel. On \name{AlfMAC3}'s screen, scale 2 looked crisper, and the crops agree: at 1.5 the strokes are thicker and softer, while at 2 the text matches the reference.
+
+A second test separates the cable from the shrinking. A test page, \name{chart.html}, filled the virtual screen with bands of vertical black and white stripes, each band with its own period of 2, 3, 4, 6, 8, 12, or 16 pixels, drawn pixel for pixel. A period is the width of one black and one white stripe together, so the 2-pixel band is the finest pattern a screen can show. At scale 2, the frame \name{AlfMAC3} received was compared with \name{AlfMAC5}'s own screenshot band by band, through the strength of each band's stripe frequency in a Fourier transform of its rows. Every band arrived at its full strength, and the finest stripes, 255, 0, 255, 0 on \name{AlfMAC5}, arrived as 255, 1, 254, 0. The video encoder, on a still screen, sends the picture essentially unchanged, so the softness at 1.5 comes from \name{Deskreen}'s capture, which shrinks the picture with a cruder filter than Safari's.
+
+Safari's own shrinking at scale 2 loses detail too: a 2-pixel period becomes 1.5 pixels, finer than any panel can show. \name{AlfMAC5} loses the same detail when it shrinks its own screen by three quarters, so the loss comes with a same-sized screen on these panels.
+
+\subsection*{Delay}
+
+The profile counts frames and times their decoding. A third number decides whether the screen is usable, the time a frame waits on \name{AlfMAC3} between arriving and being shown, because the mouse pointer and every scroll lag behind by it. \texttt{requestVideoFrameCallback} gives both moments, \texttt{receiveTime} and \texttt{expectedDisplayTime}, and their difference over 120 frames, measured later the same day, was:
+
+\begin{center}
+\begin{tabular}{@{}lrr@{}}
+  \toprule
+  \texttt{CAPTURE\_SCALE} & mean wait & longest wait \\
+  \midrule
+  2 & 1528\,ms & 1704\,ms \\
+  1.5 & 146\,ms & 213\,ms \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+At scale 2, \name{AlfMAC3} receives more pixels than it can handle while the screen scrolls, the frames queue up, and the pointer follows the mouse a second and a half late. At 1.5 the queue stays short and the screen keeps up.
+
+\begin{figure}[ht]
+\centering
+\begin{tabular}{@{}r@{\quad}l@{}}
+  reference & \includegraphics[width=0.72\linewidth]{crop-source.png} \\[2pt]
+  scale 2 & \includegraphics[width=0.72\linewidth]{crop-2x.png} \\[2pt]
+  scale 1.5 & \includegraphics[width=0.72\linewidth]{crop-1.5x.png} \\
+\end{tabular}
+\caption{One line of text, 300 × 60 pixels at \name{AlfMAC3}'s resolution, enlarged four times.}
+\label{fig:crops}
+\end{figure}
+
+\section*{The decisions}
+
+\begin{result}{AlfMAC3 shows a same-sized screen that keeps up, with slightly softer text}
+\begin{enumerate}[nosep]
+  \item The virtual screen stays at 3840~×~2400 pixels, looking like 1920~×~1200 points, so things are the same size on both Macs, 147 and 150 points per inch.
+  \item \texttt{CAPTURE\_SCALE} is 1.5, so the stream arrives at 2880~×~1800, \name{AlfMAC3}'s own pixels. The screen keeps up with the mouse, and \name{AlfMAC3}'s Safari uses half the CPU it needs at scale 2. The text is slightly softer, because \name{Deskreen} does the shrinking.
+  \item The stream goes over the Thunderbolt cable, to \name{alfmac5-tb}.
+  \item The patch lives in \name{Scripts/deskreen-patch} in the settings repo and works for any pair of Macs, and \name{\textasciitilde/Dropbox/Apps/Deskreen/config} holds mine. \texttt{build.sh <config>} rebuilds \name{Deskreen} from the installer \name{Homebrew} keeps in its cache and signs it with the ``Deskreen local'' identity, so the Screen Recording permission survives every rebuild. After a \texttt{brew upgrade}, it runs again.
+\end{enumerate}
+\end{result}
+
+\begin{thebibliography}{9}
+  \bibitem[Android]{android-dp} Android Developers, \textit{Support different pixel densities}. \url{https://developer.android.com/training/multiscreen/screendensities}
+  \bibitem[Apple]{apple-hidpi} Apple, \textit{High Resolution Guidelines for OS X: High Resolution Explained}. \url{https://developer.apple.com/library/archive/documentation/GraphicsAnimation/Conceptual/HighResolutionOSX/Explained/Explained.html}
+  \bibitem[CSS]{css-px} W3C, \textit{CSS Values and Units Module Level 4}, §6.2 \textit{Absolute lengths}. \url{https://www.w3.org/TR/css-values-4/\#absolute-lengths}
+  \bibitem[MS]{ms-dpi} Microsoft, \textit{DPI and device-independent pixels}. \url{https://learn.microsoft.com/en-us/windows/win32/learnwin32/dpi-and-device-independent-pixels}
+\end{thebibliography}
+
+\revisiontable
+
+\end{document}

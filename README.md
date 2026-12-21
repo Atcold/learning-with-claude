@@ -18,6 +18,7 @@ Each folder is one lesson. Things I build or fix, like the garden and the sealed
 - [Radio](radio/): eight stations in the Mac's terminal and on the iPhone, three minutes behind live from AlfDROID's tapes over HLS.
 - [Taskwarrior](taskwarrior/): who waits on whom, with one task list for both Macs, an owner for each task, PARA projects with lessons as `<project>.lesson`, and Tab completion.
 - [What is on Muse's machine?](muse-vm/): the folders of the Muse VM, their sizes, and the clones of my own repositories that live there.
+- [AlfMAC3 as a second screen](second-screen/): pixels and points, a virtual screen streamed by Deskreen over Thunderbolt, and what each capture scale costs in CPU, sharpness, and delay.
 
 ## Building
 
