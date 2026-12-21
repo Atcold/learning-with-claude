@@ -182,7 +182,11 @@ Safari's own shrinking at scale 2 loses detail too: a 2-pixel period becomes 1.5
 
 \subsection*{Delay}
 
-The profile counts frames and times their decoding. A third number decides whether the screen is usable, the time a frame waits on \name{AlfMAC3} between arriving and being shown, because the mouse pointer and every scroll lag behind by it. \texttt{requestVideoFrameCallback} gives both moments, \texttt{receiveTime} and \texttt{expectedDisplayTime}, and their difference over 120 frames, measured later the same day, was:
+Back at scale 2 after the sharpness test, the screen on \name{AlfMAC3} became unusable: while a PDF scrolled, the picture trailed behind, and the mouse pointer reached its place seconds after the hand had moved it. The profile had missed this, because it counts frames and times their decoding, and neither number says how long a frame waits on \name{AlfMAC3} before it appears.
+
+That wait is the delay itself. A frame leaves \name{AlfMAC5}, crosses the cable, and lands in Safari's receive buffer. Safari decodes it, then shows it at the panel's next refresh. When frames arrive faster than Safari gets them onto the screen, they line up in the buffer like people at a till, and each new frame waits for all those ahead of it. The pointer is part of the picture, so it reaches the screen only when its frame does.
+
+\texttt{requestVideoFrameCallback} reports two moments for every frame, \texttt{receiveTime}, when it arrived, and \texttt{expectedDisplayTime}, when it will appear. Their difference is the wait. Over 120 frames, it was:
 
 \begin{center}
 \begin{tabular}{@{}lrr@{}}
@@ -195,7 +199,9 @@ The profile counts frames and times their decoding. A third number decides wheth
 \end{tabular}
 \end{center}
 
-At scale 2, \name{AlfMAC3} receives more pixels than it can handle while the screen scrolls, the frames queue up, and the pointer follows the mouse a second and a half late. At 1.5 the queue stays short and the screen keeps up.
+At scale 2 the line had grown to a second and a half of frames. Reconnecting emptied it, and it filled again within seconds. Switching to scale 1.5 fixed it: each frame carries 2880~×~1800 pixels instead of 3840~×~2400, 44\,\% fewer, and in the profile Safari decoded one in 7 to 11\,ms instead of 16 to 22\,ms. Safari now empties the line as fast as it fills, the wait stays near a tenth of a second, and the pointer follows the mouse.
+
+Two questions stay open. In the profile, scale 2 kept up without a line forming, and the later run came after the stripe chart and a reconnect, so what tipped it over is unmeasured. The 140--175\,\% CPU that Safari spends at scale 2 also suggests it decodes the video in software, which would happen if the stream uses the VP8 codec rather than H.264, which \name{AlfMAC3}'s chip decodes in hardware. \name{Deskreen}'s page hides its connection from scripts, so the codec is unconfirmed.
 
 \begin{figure}[ht]
 \centering
