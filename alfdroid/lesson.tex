@@ -259,6 +259,16 @@ A Wi-Fi link has two ends, the access point, which is the antenna on the ceiling
 
 Anyone nearby can forge a deauth frame and knock a device off a Wi-Fi network. The 802.11w standard, protected management frames, stops that~\cite{pmf}. Under it, the phone accepts a deauth only when it carries a signature made with the key that the two ends share. These arrived unsigned, so the phone took them for forgeries. My reading of why they were unsigned is that the access point had already dropped the phone, and with it the shared key, so it could no longer sign anything for it. The two records now disagreed. The phone kept sending over a link that the access point no longer had, so nothing reached it, and it never started a fresh connection, because by its own record it was still connected. At 9:20 the phone tried the Wi-Fi again, and after that the log stays almost silent until the restart. Whether that attempt worked is unknown, because the restart cleared the logs that would show it.
 
+The kernel's log survived the restart because of \name{ramoops}, a feature of the phone's kernel~\cite{ramoops}. While the phone runs, the kernel copies every log line into a block of RAM at a fixed address, reserved so that nothing else writes there. The block holds the last 256 KiB of log in a circular buffer, where each new line overwrites the oldest one once it is full. A restart keeps the RAM powered, so the block keeps its bytes. At the next boot, \name{ramoops} copies them out and frees the block for the new boot's log, and the kernel's \name{pstore} feature shows the copy as the file \texttt{console-ramoops-0}. The copy stays in RAM, so the following restart replaces it and a power-off loses it. This one held the log from 7:01 to the restart at 11:26, with the deauths in it:
+
+\begin{pane}
+$ su -c 'grep -a -m2 deauth /sys/fs/pstore/console-ramoops-0' # the deauths, read back after the restart
+\end{pane}
+\begin{cmdout}
+[schedu][0x1c2604692fba][07:01:01.911091] wlan: [2378:E:PE] lim_process_deauth_frame: 131: 11w offload is enable,unprotected deauth is not expected
+[20261221_07:01:03.512357]@2 [schedu][0x1c26063e4dcd][07:01:03.512345] wlan: [2378:E:PE] lim_process_deauth_frame: 131: 11w offload is enable,unprotected deauth is not expected
+\end{cmdout}
+
 A small boot script, \texttt{Termux/boot/net-watchdog} in my settings, now looks after this. Every minute it opens a connection to \name{Tailscale}'s server. After three misses in a row it turns the Wi-Fi off and on through \texttt{su}, which throws away the phone's stale record and makes it connect from scratch, with a new key. After twenty misses it restarts the phone, but only once the phone has been up for half an hour, so an outage of the whole building cannot keep it restarting. Every miss, reset, and recovery goes into \texttt{\textasciitilde/.local/share/net-watchdog.log} with its time, so the next outage leaves its own record.
 
 \section*{Rooting}
@@ -375,6 +385,7 @@ The phone already runs a homepage, the radio, \name{Cucina}, and an SSH tunnel, 
   \bibitem[Seccomp]{seccomp} Android Developers Blog, \textit{Seccomp filter in Android O}, 2017. \url{https://android-developers.googleblog.com/2017/07/seccomp-filter-in-android-o.html}
   \bibitem[PMF]{pmf} Wikipedia, \textit{IEEE 802.11w-2009}. \url{https://en.wikipedia.org/wiki/IEEE_802.11w-2009}
   \bibitem[Magisk]{magisk} topjohnwu, \textit{Magisk}. \url{https://github.com/topjohnwu/Magisk}
+  \bibitem[Ramoops]{ramoops} The Linux kernel documentation, \textit{Ramoops oops/panic logger}. \url{https://docs.kernel.org/admin-guide/ramoops.html}
 \end{thebibliography}
 
 \revisiontable
