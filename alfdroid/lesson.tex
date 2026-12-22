@@ -238,7 +238,7 @@ The last line came from a commit that \texttt{git lg} on the phone listed as mad
 
 On Mon 21 Dec, on NYU's Wi-Fi, the phone stopped answering, and it came back only when someone at the office restarted it at 11:26. Its kernel keeps the log of the previous boot in memory that survives a restart, in \texttt{/sys/fs/pstore}, and that log showed what happened.
 
-A Wi-Fi link has two ends, the access point, which is the antenna on the ceiling, and the phone, and each end keeps its own record that the two are connected. A deauthentication frame, or deauth, is the access point telling the phone that it has dropped it and that the phone should connect again. From 7:01 to 7:18 the access point sent the phone 518 of them, one every 1.6 seconds, and the phone threw every one away:
+A Wi-Fi link has two ends, the access point, which is the antenna on the ceiling, and the phone, and each end keeps its own record that the two are connected. A deauthentication frame, or deauth, is the access point telling the phone that it has dropped it and that the phone should connect again. From 7:01 to 7:18 the access point sent the phone 518 of them, one every 2.1 seconds, and the phone threw every one away:
 
 \begin{center}
 \begin{tikzpicture}[font=\small, >=stealth]
@@ -269,7 +269,7 @@ $ su -c 'grep -a -m2 deauth /sys/fs/pstore/console-ramoops-0' # the deauths, rea
 [20261221_07:01:03.512357]@2 [schedu][0x1c26063e4dcd][07:01:03.512345] wlan: [2378:E:PE] lim_process_deauth_frame: 131: 11w offload is enable,unprotected deauth is not expected
 \end{cmdout}
 
-A small boot script, \texttt{Termux/boot/net-watchdog} in my settings, now looks after this. Every minute it opens a connection to \name{Tailscale}'s server. After three misses in a row it turns the Wi-Fi off and on through \texttt{su}, which throws away the phone's stale record and makes it connect from scratch, with a new key. After twenty misses it restarts the phone, but only once the phone has been up for half an hour, so an outage of the whole building cannot keep it restarting. Every miss, reset, and recovery goes into \texttt{\textasciitilde/.local/share/net-watchdog.log} with its time, so the next outage leaves its own record.
+A small boot script, \texttt{Termux/boot/net-watchdog} in my settings, now looks after this. Every minute it opens a connection to \name{Tailscale}'s server. After three misses in a row it turns the Wi-Fi off and on through \texttt{su}, which throws away the phone's stale record and makes it connect from scratch, with a new key. After twenty misses it restarts the phone, but only when the phone has been up for half an hour. After that restart, the twentieth miss comes about 23 minutes into the new boot, too early for another one, so an outage of the whole building costs at most one restart. Every miss, reset, and recovery goes into \texttt{\textasciitilde/.local/share/net-watchdog.log} with its time, so the next outage leaves its own record.
 
 \section*{Rooting}
 
