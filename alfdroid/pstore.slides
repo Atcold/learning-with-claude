@@ -70,12 +70,12 @@ $@AlfDROID su -c 'ls -F /proc/device-tree/reserved-memory/ramoops@0xAC300000'  #
 # The ramoops block's address and size
 
 The file `reg` in the block's folder holds the block's start address and size as raw bytes.
-`od` (octal dump) prints a file's bytes as numbers instead of text.
-`-tx1` shows them one byte at a time in hex, and `-An` drops the column of positions.
+`xxd` prints a file's bytes in hex, in colour, with the same bytes as text beside them.
+Only `cat` runs as root, so that the colouring `xxd` is Termux's.
 
-$@AlfDROID su -c 'od -An -tx1 /proc/device-tree/reserved-memory/ramoops@0xAC300000/reg'  # 8 bytes of start, 8 of size
+$@AlfDROID su -c 'cat /proc/device-tree/reserved-memory/ramoops@0xAC300000/reg' | xxd  # 8 bytes of start, 8 of size
 
-> `ac 30 00 00` is the start, and `00 40 00 00` is the size: 4 MiB.
+> `0000 0000 ac30 0000` is the start, and `0000 0000 0040 0000` is the size: 4 MiB.
 
 ---
 
@@ -84,7 +84,7 @@ $@AlfDROID su -c 'od -An -tx1 /proc/device-tree/reserved-memory/ramoops@0xAC3000
 The new kernel looks at that address and finds the old bytes.
 It shows them as files in `/sys/fs/pstore` (persistent storage), then starts its own log there.
 
-$@AlfDROID su -c 'ls -l /sys/fs/pstore'  # the previous boot's logs
+$@AlfDROID su -c 'ls -lF /sys/fs/pstore'  # the previous boot's logs
 
 > console-ramoops-0 is the kernel's log; pmsg-ramoops-0 is Android's.
 
