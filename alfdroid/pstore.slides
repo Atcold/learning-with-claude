@@ -79,6 +79,22 @@ $@AlfDROID su -c 'cat /proc/device-tree/reserved-memory/ramoops@0xAC300000/reg' 
 
 ---
 
+# How the kernel starts ramoops
+
+At boot, `do_initcalls` runs the kernel's start-up functions, level by level.
+
+| boot
+| └─ do_initcalls                    init/main.c
+|     ├─ level 2: ramoops_init       fs/pstore/ram.c
+|     │   └─ ramoops_probe           ram.c   (device tree: compatible = ramoops)
+|     │       └─ pstore_register     fs/pstore/platform.c
+|     │           ├─ register_console    every log line
+|     │           └─ kmsg_dump_register  a crash report
+|     └─ level 6: init_pstore_fs     fs/pstore/inode.c
+|         └─ register_filesystem     /sys/fs/pstore
+
+---
+
 # After the reboot
 
 The new kernel looks at that address and finds the old bytes.
