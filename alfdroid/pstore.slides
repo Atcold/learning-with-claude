@@ -1,0 +1,98 @@
+@ machine: AlfDROID
+@ file: /sys/fs/pstore, console-ramoops-0, pmsg-ramoops-0
+
+| A log that survives a reboot
+pstore on AlfDROID
+
+---
+
+# The problem
+
+When the phone hangs, someone reboots it.
+The new boot starts a fresh log.
+Whatever happened before the reboot looks lost.
+
+---
+
+# RAM keeps its data while powered
+
+A reboot never cuts power to the memory chips.
+So bytes written before the reboot are still there after it.
+A power-off or a flat battery erases them in about a second.
+
+---
+
+# Reserved RAM
+
+A block is one stretch of RAM, from a start address for a given size.
+`/proc/device-tree/reserved-memory` lists the blocks kept from normal use.
+A block at a fixed address is a folder named `what@address`.
+The blocks hold the modem's, Wi-Fi's, and GPU's firmware, and two logs.
+
+$@AlfDROID su -c 'ls -F /proc/device-tree/reserved-memory' | less -N  # -F puts a / after each folder; -N numbers the lines
+
+---
+
+# The log's block
+
+`ramoops` is the kernel feature that copies its log into reserved RAM.
+Its name joins RAM and oops, Linux's word for a kernel error report.
+
+$@AlfDROID su -c 'ls -F /proc/device-tree/reserved-memory' | grep ramoops  # keep only the log's block
+
+> It starts at `0xAC300000`.
+
+---
+
+# Two copies of the log
+
+The kernel writes its log to an ordinary buffer, which `dmesg` prints.
+ramoops copies every line into its block too.
+
+$@AlfDROID su -c dmesg | tail -3  # today's log, from the ordinary buffer
+
+> A reboot reuses the ordinary buffer; only the copy in the block survives.
+
+---
+
+# Inside the ramoops folder
+
+$@AlfDROID su -c 'ls -F /proc/device-tree/reserved-memory/ramoops@0xAC300000'  # one file per property
+
+| reg           where the block starts, and its size
+| compatible    the driver that uses it: ramoops
+| console-size  room for the kernel log: 256 KiB
+| pmsg-size     room for Android's log: 2 MiB
+| ecc-size      0, so nothing corrects a flipped bit
+
+---
+
+# The ramoops block's address and size
+
+The file `reg` in the block's folder holds the block's start address and size as raw bytes.
+`od` (octal dump) prints a file's bytes as numbers instead of text.
+`-tx1` shows them one byte at a time in hex, and `-An` drops the column of positions.
+
+$@AlfDROID su -c 'od -An -tx1 /proc/device-tree/reserved-memory/ramoops@0xAC300000/reg'  # 8 bytes of start, 8 of size
+
+> `ac 30 00 00` is the start, and `00 40 00 00` is the size: 4 MiB.
+
+---
+
+# After the reboot
+
+The new kernel looks at that address and finds the old bytes.
+It shows them as files in `/sys/fs/pstore` (persistent storage), then starts its own log there.
+
+$@AlfDROID su -c 'ls -l /sys/fs/pstore'  # the previous boot's logs
+
+> console-ramoops-0 is the kernel's log; pmsg-ramoops-0 is Android's.
+
+---
+
+# Yesterday at 7:01
+
+$@AlfDROID su -c 'grep -a -m3 deauth /sys/fs/pstore/console-ramoops-0'  # read back out of that RAM
+
+> Each line is one disconnect order the phone threw away.
+> The garbled letters are bits that flipped during the restart.
