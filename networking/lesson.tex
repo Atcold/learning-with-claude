@@ -4,6 +4,7 @@
 \documentclass[11pt,a4paper]{article}
 
 \usepackage{alfdoc}
+\reviewfalse
 \usetikzlibrary{positioning,fit,calc}
 \newlist{compactitemize}{itemize}{1}
 \setlist[compactitemize,1]{label=\textbullet,leftmargin=1.2em,nosep,topsep=0.2em}
@@ -396,7 +397,8 @@ WARP's tunnel uses WireGuard, a set of rules for building an encrypted tunnel be
 
 \begin{compactitemize}
   \item \name{wgcf}, for WireGuard and Cloudflare, signs up for a free WARP account and saves the account's connection details in a file, \name{wgcf-profile.conf}. I run it once.
-  \item \name{wireproxy} reads that file and opens the connection to Cloudflare by itself, as an ordinary program. It then waits on the phone for programs that want to use it. Such a waiting go-between is called a proxy, and SOCKS5 is the language a program uses to talk to it.
+% Review: “waiting go-between” “what‽”
+  \item \name{wireproxy} reads that file and opens the connection to Cloudflare by itself, as an ordinary program. It then waits on the phone for programs that want to use it. \here[proxy, explained][“Waiting go-between” replaced: a proxy is a program that makes connections for other programs]A program that makes connections for other programs is called a proxy, and SOCKS5 is the language a program uses to talk to it.
   \item Only a program that is told to use \name{wireproxy} goes through WARP. Here that program is \name{slskd}, the Soulseek client. Every other program on the phone keeps its normal path.
 \end{compactitemize}
 
@@ -466,7 +468,7 @@ The \name{Tailscale} app keeps the VPN slot and the tailnet. \name{wireproxy} ca
 
 \section{A cable between two Macs: Thunderbolt Bridge}
 
-\here[new section][New section 7: AlfMAC3 and AlfMAC5 joined by a Thunderbolt cable, why screen sharing ignored it, and how it now goes over the cable]On Thu 17 Dec I joined \name{AlfMAC3} and \name{AlfMAC5} with a Thunderbolt cable, while \name{AlfMAC3} was showing \name{AlfMAC5}'s screen with \name{Screen Sharing}. The question was whether the screen now went over the cable. It did not, and getting it there took fixed addresses, two names, and one firewall line.
+On Thu 17 Dec I joined \name{AlfMAC3} and \name{AlfMAC5} with a Thunderbolt cable, while \name{AlfMAC3} was showing \name{AlfMAC5}'s screen with \name{Screen Sharing}. The question was whether the screen now went over the cable. It did not, and getting it there took fixed addresses, two names, and one firewall line.
 
 \begin{insight}{A cable is a network}
 When two Macs are joined by a Thunderbolt cable, macOS makes a network of it, called Thunderbolt Bridge in System Settings, Network. In the shell its interface is \texttt{bridge0}, as the Wi-Fi's is \texttt{en0}. Nothing on a cable hands out addresses, so each Mac makes up its own: an IPv4 address in \texttt{169.254.x.x}, after checking that no one else on the cable has it, and an IPv6 one starting with \texttt{fe80::}. These are \textbf{self-assigned} addresses: they work only on that cable, and they can change each time the cable comes up.
@@ -495,7 +497,10 @@ $ system_profiler SPThunderboltDataType | grep -E 'Status: Device|Speed: 40|Devi
 |!          Device Name: MacBookPro14,3!|
 \end{cmdout}
 
-\texttt{MacBookPro14,3} is the 2017 MacBook Pro, \name{AlfMAC3}. Its \name{ssh} host key on the cable is the same as on its Wi-Fi and \name{Tailscale} addresses, which confirms it.
+% Review: “MacBookPro14,3” “what is this”
+% Review: “Who cares about Apple's code?”
+% Review: “which confirms it.” “confirms what”
+\here[host key only][What the host key proves: the Mac on the cable is AlfMAC3]A Mac is on the other end of the cable. Every machine has its own \name{ssh} host key, a fingerprint that \name{ssh} checks at each login. The key at the cable's address is the same as at \name{AlfMAC3}'s Wi-Fi and \name{Tailscale} addresses, so the Mac on the cable is \name{AlfMAC3}.
 
 \subsection*{Step 2: the way the screen goes}
 
@@ -537,22 +542,10 @@ $ ping -c 5 192.168.1.x    # the Wi-Fi
 |!round-trip min/avg/max/stddev = 4.220/60.469/283.860/111.696 ms!|
 \end{cmdout}
 
-An answer takes about 1\,ms over the cable and 4--5\,ms over the Wi-Fi, where one took 284\,ms, the kind of spike that makes a shared screen stutter. For speed, \name{nc} listened on \name{AlfMAC3} and threw away what it got (\texttt{nc -d -l 5201 >/dev/null}), while \name{AlfMAC5} sent it zeros, which cost nothing to make, so the rate is the network's:
+An answer takes about 1\,ms over the cable and 4--5\,ms over the Wi-Fi, where one took 284\,ms, the kind of spike that makes a shared screen stutter.
 
-\begin{pane}
-$ dd if=/dev/zero bs=1m count=2000 | nc 169.254.32.252 5201    # 2 GB over the cable
-\end{pane}
-\begin{cmdout}
-|!2097152000 bytes transferred in 6.012594 secs (348793216 bytes/sec)!|
-\end{cmdout}
-\begin{pane}
-$ dd if=/dev/zero bs=1m count=200 | nc 192.168.1.x 5201    # 200 MB over the Wi-Fi
-\end{pane}
-\begin{cmdout}
-|!209715200 bytes transferred in 11.646762 secs (18006309 bytes/sec)!|
-\end{cmdout}
-
-349\,MB/s against 18\,MB/s makes the cable about 19 times faster, but on the cable that rate is \name{nc}'s own limit: a small \name{Perl} script sent 500\,MB over the same cable at about 1{,}700\,MB/s. \name{iperf3} is a tool made only to fill a link and time it. It is installed on both Macs with \name{Homebrew}, runs on \name{AlfMAC3} as a server (\texttt{iperf3 -s}), and \name{AlfMAC5} sends to it for five seconds:
+% Review: the nc and dd speed test, “useless”
+\here[nc test, removed][The nc speed test removed: iperf3 alone measures the speed]\name{iperf3} measures speed: it fills a link with data and times it. It is installed on both Macs with \name{Homebrew}, runs on \name{AlfMAC3} as a server (\texttt{iperf3 -s}), and \name{AlfMAC5} sends to it for five seconds:
 
 \begin{pane}
 $ iperf3 -c alfmac3-tb -t 5    # the cable
@@ -604,13 +597,25 @@ The same list feeds Tab completion after \texttt{ssh}, on \name{AlfMAC5} through
 
 \subsection*{Step 5: the firewall}
 
-\texttt{alfmac5-tb} answered \name{ssh} but not \name{Screen Sharing}. The Mac password alone guards \name{Screen Sharing}, so a \name{pf} rule on \name{AlfMAC5} lets port \texttt{5900} answer only the tailnet. One line before the block lets in whatever arrives through the cable, by interface rather than by address, so a café network that also uses \texttt{192.168.0.x} stays shut out:
+% Review: “pf” “what is it? firewall?”
+\texttt{alfmac5-tb} answered \name{ssh} but not \name{Screen Sharing}. \here[pf, defined][pf defined: the firewall built into macOS]\name{pf}, the packet filter, is the firewall built into macOS: it checks every packet that arrives against a list of rules, and a rule lets the packet in or drops it. The Mac password alone guards \name{Screen Sharing}, so a \name{pf} rule on \name{AlfMAC5} lets port \texttt{5900} answer only the tailnet. One line before the block lets in whatever arrives through the cable, by interface rather than by address, so a café network that also uses \texttt{192.168.0.x} stays shut out:
 
 \begin{config}{/etc/pf.anchors/local.screensharing}
 table <tailnet> const { 100.64.0.0/10, fd7a:115c:a1e0::/48 }
 pass in quick on bridge0 proto tcp to any port 5900
 block in quick proto tcp from ! <tailnet> to any port 5900
 \end{config}
+
+% Review: the pf rule file, “no idea”
+\here[rule file, line by line][The pf rule file explained line by line, and where pfctl loads it]\name{pf} checks the lines in order \cite{pfconf}:
+
+\begin{compactitemize}
+  \item \texttt{table <tailnet>} gives one name to a list of addresses, here the two ranges \name{Tailscale} hands out: \texttt{100.64.0.0/10} for IPv4 and \texttt{fd7a:115c:a1e0::/48} for IPv6. The \texttt{/10} says that the first 10 bits are fixed, so the range runs from \texttt{100.64.0.0} to \texttt{100.127.255.255}. \texttt{const} means the list never changes.
+  \item \texttt{pass in quick on bridge0} lets in a TCP packet for port \texttt{5900} that arrives through the cable's interface. \texttt{quick} makes \name{pf} stop at this rule, so the next line never sees that packet.
+  \item \texttt{block in quick} drops a TCP packet for port \texttt{5900} from any address outside the list, since \texttt{!} means not.
+\end{compactitemize}
+
+A packet from the tailnet matches neither line, and \name{pf} lets in what no rule blocks. \name{pfctl} loads the file into an anchor, a named slot in \name{pf}'s list of rules. The system's own \name{/etc/pf.conf} includes every anchor under \texttt{com.apple/}, so the file loaded there joins the rules \name{pf} already checks:
 
 \begin{pane}
 $ sudo pfctl -a com.apple/900.local.screensharing -f /etc/pf.anchors/local.screensharing    # load the new rule
@@ -627,6 +632,7 @@ On \name{AlfMAC3}, \name{Screen Sharing} to \texttt{alfmac5-tb} shows \name{AlfM
   \bibitem[Funnel]{tsfunnel} Tailscale, \textit{Tailscale Funnel}. \url{https://tailscale.com/kb/1223/funnel}
   \bibitem[HTTPS]{tshttps} Tailscale, \textit{Enabling HTTPS}. \url{https://tailscale.com/kb/1153/enabling-https}
   \bibitem[netmon]{tsnetmon} Tailscale, \textit{net/netmon/state.go}, function \texttt{LocalAddresses}. \url{https://github.com/tailscale/tailscale/blob/main/net/netmon/state.go}
+  \bibitem[pf.conf]{pfconf} OpenBSD, \textit{pf.conf(5)}, the rule syntax \name{pf} on macOS comes from. \url{https://man.openbsd.org/pf.conf}
   \bibitem[slskd]{slskdconf} slskd, \textit{Configuration}. \url{https://github.com/slskd/slskd/blob/master/docs/config.md}
 \end{thebibliography}
 
