@@ -23,17 +23,32 @@
 \title{\emo{musical note}\ Self-hosting\\[0.3em]
   \large My music on my own server, after Spotify}
 \author{Lesson for Alf, written by Claude}
-\date{Mon 16 Nov 2026}
+\date{Wed 23 Dec 2026}
 
 \begin{document}
 \maketitle
 
 \section{From discovery to listening}
 
-I discover music on the radio and bring the pieces I want to keep into my own library. Once I start listening there, the plays can feed recommendations back into the library. My old Spotify playlists are one input to that cycle.
-
 % Review: “why not making this a cycle by leaving just Spotify as a outside note”
-The eight arrows follow a piece from a suggestion to a listen and back to a new suggestion.
+\here[Radio first][Discovery starts with human-programmed radio; Spotify is only an input.]I discover music on the radio, on stations programmed by people, because I often do not know the name of what I want to hear. Spotify's recommendations never proposed anything I actually liked, so Spotify is not my discovery tool. It is one input: the playlists I already built there, including the tracks I identified with Shazam during dance class, are a list of pieces I want to keep.
+
+\here[Jobs before names][First the seven jobs in plain words, then one program name per job.]Before the program names, the jobs. A piece I like has to be noticed and written down. It goes on a wanted list of albums I do not have yet. Something has to fetch the missing albums from other people's shared libraries. The files then need filing, with the right names and tags, in one music folder. A server has to offer that folder to my phone so I can listen. My plays can be recorded, and the record can suggest what to look for next, which closes the cycle back to discovery.
+
+\here[One name per job][Explo, Lidarr, Soularr, slskd, Navidrome, Cassette, and ListenBrainz defined at first mention.]One program does each job:
+
+\begin{compactitemize}
+  \item \name{Explo} turns a playlist, or a set of suggestions, into albums to ask for.
+  \item \name{Lidarr} keeps the wanted list: it knows each followed artist's albums, marks the missing ones, and files a finished download into the music folder.
+  \item \name{Soularr} is the bridge: it reads the missing albums from \name{Lidarr} and asks for each one to be fetched.
+  \item \name{slskd} does the fetching. It is a client for Soulseek, a network where people share their whole music libraries, and it downloads an album directly from one person's library, in their queue.
+  \item The music folder is just a folder of files on my own server; it is the library everything else reads.
+  \item \name{Navidrome} is the server: it scans the music folder and streams the recordings to my devices.
+  \item \name{Cassette} is the player app on my iPhone that receives the stream.
+  \item \name{ListenBrainz} is a service that records what I play and can suggest what to hear next.
+\end{compactitemize}
+
+\here[Music discovery cycle][The diagram shows Spotify as an input to the listening cycle, with every box defined above.]The diagram puts those names in a cycle. Spotify sits outside it, feeding playlists in once. The eight numbered arrows follow a piece from a suggestion to a listen and back to a new suggestion.
 
 \begin{center}
 \begin{tikzpicture}
@@ -60,20 +75,20 @@ The eight arrows follow a piece from a suggestion to a listen and back to a new 
 
 % Review: “I don't know the difference between those two”
 % Review: “I don't get why the following is not a list of numbers from one to eight”
-Each step follows one arrow in the diagram.
+\here[Eight steps][The numbered list is the eight arrows, one job each.]The list is the eight arrows, in order:
 
 \begin{enumerate}[nosep]
-  \item \name{Explo} can ask \name{Lidarr} for albums from a playlist.
-  \item \name{Lidarr} keeps the wanted list. \name{Soularr} checks it for albums still missing.
-  \item \name{Soularr} asks \name{slskd} to search Soulseek and download a match.
-  \item \name{Lidarr} imports the finished download into the music folder and organises the files.
+  \item \name{Explo} asks \name{Lidarr} for albums, from an imported playlist or from suggestions.
+  \item \name{Lidarr} holds the wanted list, and \name{Soularr} checks it for albums still missing.
+  \item \name{Soularr} asks \name{slskd} to search Soulseek's shared libraries and download a match.
+  \item The finished download is imported into the music folder, with its names and tags fixed.
   \item \name{Navidrome} scans the folder to update its catalogue.
-  \item \name{Navidrome} streams the recording to \name{Cassette}, the player on my iPhone.
+  \item \name{Navidrome} streams the recording to \name{Cassette} on my iPhone.
   \item Plays can be reported to \name{ListenBrainz} once reporting is configured.
-  \item \name{Explo} can use suggestions from \name{ListenBrainz} to build another playlist.
+  \item \name{ListenBrainz} suggestions go back to \name{Explo}, which asks for the next albums.
 \end{enumerate}
 
-\name{Lidarr} belongs to a family of programs whose names end in \emph{-arr}, and each member watches one kind of media. \name{Sonarr} does the same job for TV series, and \name{Radarr} for films, so for music the member is \name{Lidarr}.
+\here[The -arr family][Lidarr is the music member; Sonarr and Radarr do TV and films.]The name \name{Lidarr} ends in \emph{-arr} because it belongs to a family of programs that each watch one kind of media: \name{Sonarr} for TV series, \name{Radarr} for films, \name{Lidarr} for music. That family, and the peer-to-peer world behind step 3, get their own section below.
 
 \Needspace{7\baselineskip}
 \section{Leaving Spotify: export the playlists first}
@@ -172,6 +187,70 @@ Android lets only one app at a time act as the VPN. On \name{AlfDROID} that app 
 \begin{result}{One album's path}
 \name{Lidarr} decides what I want, \name{Soularr} passes it on, \name{slskd} fetches it from another user through \name{wireproxy} and WARP, and \name{Lidarr} files it where \name{Navidrome} plays it. Single songs from my Shazam list take the shorter path through \name{slsk-fetch}. On \name{AlfDROID}, \name{Tailscale} keeps the VPN place, so the phone stays on my tailnet the whole time.
 \end{result}
+
+\section{The wider peer-to-peer world}
+
+% Review: p2p conversation, 23 Dec 2026
+\here[The -arr family][Servarr is the umbrella behind the -arr programs, and video has its own pipeline.]My music pipeline is one member of a larger family. \name{Servarr} is the umbrella behind \name{Sonarr} for TV series, \name{Radarr} for films, \name{Lidarr} for music, \name{Prowlarr} for searching, and \name{Whisparr}; they share a codebase and a wiki, and \name{Sonarr} began life under the name \name{NzbDrone}. For video the pieces divide the work differently from music. \name{Jellyseerr} is only the front desk: it takes a request and passes it on. \name{Sonarr} and \name{Radarr} keep the wanted list, \name{Prowlarr} searches the catalogues, a downloader such as \name{qBittorrent} or \name{SABnzbd} fetches the file, and \name{Jellyfin} plays it. \name{Navidrome} is the music counterpart of that last step, the player, not a downloader.
+
+\begin{center}
+\begin{tikzpicture}
+  \node[font=\footnotesize\bfseries] at (-2.05,0) {Video};
+  \node[box=pink]    (req)  at (0,0)      {\name{Jellyseerr}\\asks};
+  \node[box=orange]  (want) at (3.1,0)   {\name{Sonarr}, \name{Radarr}\\wanted list};
+  \node[box=violet]  (prow) at (6.2,0)    {\name{Prowlarr}\\searches};
+  \node[box=blue]    (dl)   at (9.3,0)   {\name{qBittorrent}, \name{SABnzbd}\\downloads};
+  \node[box=aqua]    (play) at (12.4,0)   {\name{Jellyfin}\\plays};
+  \draw[flow] (req) -- (want);
+  \draw[flow] (want) -- (prow);
+  \draw[flow] (prow) -- (dl);
+  \draw[flow] (dl) -- (play);
+  \node[font=\footnotesize\bfseries] at (-2.05,-2.2) {Music};
+  \node[box=green]   (disc) at (0,-2.2)    {radio, Shazam\\discovery};
+  \node[box=orange]  (lid2) at (3.1,-2.2) {\name{Lidarr}\\wanted albums};
+  \node[box=yellow]  (soul2) at (6.2,-2.2) {\name{Soularr}\\bridges};
+  \node[box=blue]    (slsk2) at (9.3,-2.2){\name{slskd}\\Soulseek};
+  \node[box=aqua]    (nav2) at (12.4,-2.2) {\name{Navidrome}\\plays};
+  \draw[flow] (disc) -- (lid2);
+  \draw[flow] (lid2) -- (soul2);
+  \draw[flow] (soul2) -- (slsk2);
+  \draw[flow] (slsk2) -- (nav2);
+\end{tikzpicture}
+\end{center}
+
+\subsection*{Why music and video travel differently}
+
+\here[Swarm versus library][A swarm dies without peers; a collector's shared library stays.]A BitTorrent download is a \emph{swarm}: peers exchange pieces of one file with each other, seeders hold the whole file and give, leechers are still collecting pieces. When nobody seeds, the file is dead, however good the catalogue entry looks. That suits video. The files are large, demand is concentrated on the same new episode or film, and many peers holding different pieces make the download fast and parallel.
+
+\here[Long tail][Music demand is spread over obscure albums, so permanent shared libraries win.]Music demand is spread thin instead: a long tail of small albums, each wanted by few people, often years after release. A swarm for an obscure album starves. Soulseek works because collectors share their whole libraries permanently, so the album sits on someone's disk waiting, and I download it from that one person, in their queue. It resembles the older IRC \name{XDCC} bots, where I also queued for a file from one source, with two additions: a global search across everyone sharing, and the ability to browse a person's whole library. The chat rooms make it social as well, closer to a record shop than to a swarm.
+
+\here[Discovery outside][Finding obscure music happens on radio, Bandcamp, Discogs, forums, or by browsing collectors.]Discovery for that long tail mostly happens outside the network: radio, \name{Bandcamp}, \name{Discogs}, forums, or \name{Lidarr} walking an artist's discography from \name{MusicBrainz} and marking what I lack. Browsing a collector whose taste matches mine is discovery too; their shelves suggest what to ask for next. Retro games and old utilities show the same pattern. Preservation catalogues such as \name{No-Intro}, \name{Redump}, and \name{TOSEC} list whole sets with checksums, \name{RomM} organises the library, and archives such as \name{WinWorld}, \name{Macintosh Garden}, and the \name{Internet Archive} keep the files. A complete set stays available where a single obscure item, left to a swarm, would die.
+
+\subsection*{Indexers, trackers, and traps}
+
+\here[Indexer versus tracker][The indexer is the catalogue; the tracker introduces the peers, and DHT often replaces it.]Two words I had merged are separate jobs. An \emph{indexer} is the searchable catalogue: it lists what exists and hands me the magnet link or file that identifies it. A \emph{tracker} introduces the peers of a swarm to each other, and the distributed hash table, DHT, often does that job with no tracker at all. The public sites I know, such as Kickass, The Pirate Bay, and TorrentSumo, are indexers.
+
+\here[Public sites as traps][Clones and fake buttons make public indexer pages traps; automation reads them through local definitions.]Those public pages are traps as much as catalogues: clones of the real site, fake download buttons, advertising, and malware, over a database that is small and disposable. Domains come and go, and the name is the asset, which is why clones borrow it. The useful interfaces mostly live on my side instead. \name{Prowlarr} and \name{Jackett} keep a local definition per indexer that knows how to scrape its search and RSS pages and translate the results into one common format, Torznab, so automation never has to look at the trap pages. Private trackers sit at the other end: closed membership, a ratio of upload to download to maintain, entry by invitation, interview, or climbing a ladder from one community to the next. Invitations that are bought get both parties banned, so that door is not a shortcut.
+
+\here[The Italian scene][Il Corsaro Nero and TNT Village were Italian catalogues; Prowlarr's Italian definitions are all private or worse.]Italy had its own catalogues. \name{Il Corsaro Nero} was a public indexer, not a release group and not a host: it listed torrents, with a focus on Italian-dubbed and subtitled releases, and it grew after \name{TNT Village}. Repeated \name{AGCOM} DNS blocks made it hop domains, and it has apparently been offline since spring 2026, so same-name sites today are likely clones. \name{TNT Village} itself began in 2005 as \name{Scambio Etico}, with a statute that limited what could be shared by age, and ran a forum plus a catalogue of Italian-dubbed material and books until it shut itself down on 30 Aug 2019 under legal pressure, leaving a dump of its catalogue behind. There was no official API for \name{Il Corsaro Nero}; a \name{Jackett} definition scraped it. In \name{Prowlarr}'s supported-indexer list dated 22 Dec 2026 there are eight Italian-language definitions and not one is public: \name{Il Corsaro Blu} is semi-private; \name{ArabaFenice}, \name{Girotorrent}, \name{ItaTorrents}, and \name{Shareisland} are private; and \name{FutureTorrent}, \name{HDTorrents.it}, and \name{TrackerZero} are marked PAY2DL, which is a red flag rather than a feature \cite{prowlarrindexers}. Forum communities still exist outside \name{Prowlarr}, but they scrape badly, which is why they have no definitions.
+
+\subsection*{Usenet, the other road}
+
+\here[Usenet basics][Usenet predates the web; an NZB points at binary messages a provider stores.]Usenet predates the web: a distributed set of discussion groups, copied from server to server. Binary files travel split into many messages, and a provider sells access to its servers and to how far back its storage reaches, its retention. An NZB file is the index that says which messages make up one release, playing the role a magnet link plays for a torrent. \name{SABnzbd} downloads those messages, repairs gaps from redundancy data, and reassembles the file. There is no swarm and no uploading back; the provider's servers do all the serving, and a takedown can remove a release from them. There is no Italian-specific Usenet indexer either; Italian releases carry an ITA tag inside the general NZB indexers.
+
+\here[Backbones][Many provider brands resell a few backbones, so a second account on the same disks adds nothing.]Paying for Usenet is two separate purchases: the provider that stores the messages, and the NZB indexer that catalogues them. Behind the many provider brands sit a few \emph{backbones}, the companies that actually own the storage; resellers share the same disks. A second account on the same backbone adds no completion, because the same missing messages are missing in both. What differs between resellers is jurisdiction and the front door. The useful combination is a main account plus a block account, a fixed amount of download, on a different backbone, to fill the gaps the first one has.
+
+\here[Who posts][Anyone can post, and indexers decode obfuscated subjects into NZBs.]Anyone with a provider account can post, and the messages propagate between servers by peering. In practice the posters are release groups and uploaders, often with obfuscated subject lines so the release is not readable at a glance. The indexers decode those subjects, work out which messages belong together, and build the NZB. The catalogue, again, is where the intelligence sits.
+
+\subsection*{Release groups and where they came from}
+
+\here[Release tags][The tag at the end of a filename credits the group; the .nfo carries the details.]The tag at the end of a release filename names the group that made it, and the release name encodes the source, the encoder settings, and the subtitles. A \texttt{.nfo} file inside carries the credits. Two kinds of group exist. Scene groups work inside a closed hierarchy: a release appears on private topsites and leaks downward to everyone else. P2P groups release directly to the public. Reputation comes from the race to be first, the \emph{pre}, and a broken release is \emph{nuked}, marked as bad so nobody wastes time on it. Standing in that world buys access to the next level. On Usenet the poster is often not the group at all, just someone reposting the release.
+
+\here[BBS and warez][Dial-up boards, sysops, and couriers are the ancestors of topsites.]The hierarchy is older than torrents. Bulletin board systems were dial-up boards run by a sysop, linked between cities by \name{FidoNet}. The elite warez boards were where pirated software moved first: couriers carried releases between boards, and upload credit decided who could download. That ladder of access moved to topsites, and from there into the torrent and Usenet worlds. \emph{Warez} itself is the slang for pirated software, from the era of cracktros, the animated intros cracker groups bolted onto their releases, which grew into the demoscene. The word later stretched to cover scene-distributed media in general.
+
+\subsection*{The catalogue is the hard part: Readarr}
+
+\here[Readarr retired][Readarr died on metadata, because books have no MusicBrainz.]One \name{-arr} is missing from the family portrait. \name{Readarr} managed ebooks and audiobooks the way \name{Lidarr} manages albums, and it was retired on 27 Jun 2025. Its metadata came from \name{Goodreads}, that source became unusable, there was no time to rebuild it, and a transition to \name{Open Library} stalled \cite{readarrmeta}. The lesson is the one my music pipeline already relies on: the catalogue is the hard part. TV has \name{TheTVDB}, films have \name{TMDB}, and music has \name{MusicBrainz}; books have no equivalent that a program can lean on, so the manager built on top of the missing catalogue died with it.
 
 \section{Listening: Navidrome and Cassette}
 
@@ -442,6 +521,8 @@ The iPhone uploads photos to \name{Immich} over the tailnet. \name{AlfSPARK} ind
   \bibitem[ImML]{immichml} Immich, \textit{Hardware-accelerated machine learning}. \url{https://docs.immich.app/features/ml-hardware-acceleration}
   \bibitem[ImM]{immichmobile} Immich, \textit{Mobile backup}. \url{https://docs.immich.app/features/mobile-backup}
   \bibitem[ImB]{immichbackup} Immich, \textit{Backup and restore}. \url{https://docs.immich.app/administration/backup-and-restore}
+  \bibitem[Idx]{prowlarrindexers} Servarr wiki, \textit{Prowlarr: Supported indexers}. \url{https://wiki.servarr.com/prowlarr/supported-indexers}
+  \bibitem[Read]{readarrmeta} Servarr wiki, \textit{Readarr: Metadata issues}. \url{https://wiki.servarr.com/readarr/metadata-issues}
   \bibitem[Apps]{navapps} Navidrome, \textit{Apps \& players}. \url{https://www.navidrome.org/apps/}
 \end{thebibliography}
 
